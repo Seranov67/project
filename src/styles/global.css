@@ -739,3 +739,26 @@ body.has-drawer-open {
   .prose h2 { break-after: avoid; }
   .source-panel { break-inside: avoid; }
 }
+
+/* A calm, card-based visual language shared across the site. */
+:root {
+  --bg: #f2f2f4;
+  --surface: #fff;
+  --surface-muted: #f2f4f5;
+  --ink: #17181c;
+  --ink-soft: #606975;
+  --line: #e4e7e9;
+  --accent: #247a50;
+  --accent-bright: #35be77;
+  --accent-soft: #e6f6ed;
+  --radius-sm: .7rem;
+  --radius: 1.25rem;
+  --radius-lg: 1.8rem;
+}
+.site-header { top: .75rem; width: calc(100% - 3rem); margin: .75rem auto 0; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); box-shadow: 0 5px 24px #17221c08; }
+.header-inner { min-height: 3.5rem; }
+.brand { font-size: 1.1rem; font-weight: 850; letter-spacing: -.05em; }
+.brand-mark { border: 0; background: var(--accent-soft); color: var(--accent); }
+.header-nav a { font-weight: 700; }
+.editor-header-link { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+@media (max-width: 600px) { .site-header { width: calc(100% - 1.5rem); top: .5rem; margin-top: .5rem; } }

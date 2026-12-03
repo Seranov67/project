@@ -12,7 +12,9 @@ const data = JSON.stringify(records).replaceAll('<', '\\u003c');
     <a class="nb-secondary" id="nb-login" href="/api/editor?action=login&amp;next=notebook" hidden>Увійти для редагування</a>
   </div>
   <div class="nb-layout">
-    <aside class="nb-sidebar">
+    <aside class="nb-sidebar" id="nb-sidebar" aria-label="Навігація" hidden>
+      <div class="nb-drawer-head"><strong>opscards:// <span>меню</span></strong><button type="button" id="nb-menu-close" aria-label="Закрити меню">✕</button></div>
+      <label class="nb-drawer-search"><span class="nb-sr">Фільтр розділів</span><input id="nb-menu-filter" type="search" placeholder="Фільтр розділів…"></label>
       <nav class="nb-home-nav" aria-label="Каталог і швидкий доступ">
         <button type="button" class="nb-book" id="nb-catalog" aria-controls="nb-search-view"><span>Каталог команд</span></button>
         <button type="button" class="nb-book" id="nb-quick" aria-controls="nb-quick-view"><span>Швидкий доступ</span></button>
@@ -22,7 +24,15 @@ const data = JSON.stringify(records).replaceAll('<', '\\u003c');
       <div class="nb-sidebar-bottom"><span>На основі ваших записів<br><span id="nb-source-count"></span></span></div>
     </aside>
     <main class="nb-main" id="main-content">
-      <div id="nb-read-view">
+      <section id="nb-home-view" class="nb-home">
+        <div class="nb-breadcrumb">⌂ &nbsp; / &nbsp; Блокнот</div>
+        <div class="nb-hero"><div><span class="nb-pill">✦ &nbsp; ПРАКТИЧНА БАЗА ЗНАНЬ</span><h1>OpsCards</h1><p>Команди та пояснення для щоденної роботи системного адміністратора.</p></div><div class="nb-hero-actions"><div class="nb-stat"><span>НОТАТОК У КАТАЛОЗІ</span><strong id="nb-hero-count"></strong></div><button type="button" class="nb-primary" id="nb-hero-catalog">Відкрити каталог</button></div></div>
+        <div class="nb-section-heading"><div><span class="nb-kicker">ВАШ РОБОЧИЙ ПРОСТІР</span><h2>Оберіть розділ</h2><p>Перевірені команди, діагностика та короткі пояснення під рукою.</p></div></div>
+        <div id="nb-home-books" class="nb-home-books"></div>
+        <div class="nb-section-heading nb-recent-heading"><div><span class="nb-kicker">ПРОДОВЖИТИ РОБОТУ</span><h2>Нещодавні нотатки</h2><p>Швидкий доступ до нещодавно відкритих команд.</p></div><button type="button" class="nb-secondary" id="nb-home-quick">Усе обране та нещодавнє</button></div>
+        <div id="nb-home-recent" class="nb-home-recent"></div>
+      </section>
+      <dialog id="nb-read-view" aria-labelledby="nb-title"><button type="button" id="nb-modal-close" class="nb-modal-close" aria-label="Закрити нотатку">✕</button>
         <button class="nb-secondary" id="nb-back-results" type="button" hidden></button>
         <div class="nb-location"><span id="nb-book-name"></span><span aria-hidden="true">/</span><span id="nb-tool-name"></span></div>
         <label class="nb-page-picker"><span>Сторінки розділу</span><select id="nb-page-select" aria-label="Сторінка розділу"></select></label>
@@ -34,7 +44,7 @@ const data = JSON.stringify(records).replaceAll('<', '\\u003c');
           <div class="nb-sources" id="nb-sources"></div>
         </article>
         <nav class="nb-page-nav" aria-label="Сусідні нотатки"><button class="nb-text-button" id="nb-prev" type="button"></button><button class="nb-text-button" id="nb-next" type="button"></button></nav>
-      </div>
+      </dialog>
       <section id="nb-quick-view" aria-labelledby="nb-quick-heading" hidden>
         <h1 id="nb-quick-heading">Швидкий доступ</h1>
         <section class="nb-quick-group" aria-labelledby="nb-favorites-heading">

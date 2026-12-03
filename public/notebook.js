@@ -12,7 +12,7 @@
   const firstId=records.find(n=>n.id==='windows-gpo-msi--1')?.id||records[0].id;
   const defaults=()=>({id:firstId,book:'workstations',overrides:{},favorites:[],recent:[firstId]});
   let state=defaults(), view='read',activeQuery='',limit=8,dirty=false,editingId=null,returnFocus=null,pendingLeave=null;
-  let searchOrigin='read',returnToResults=null;
+  let searchOrigin='home',returnToResults=null, selectedBook='', modalOrigin='home';
   const recentLimit=6;
   const storageKey='opscards-notebook-v1';
   const confirmed={};
@@ -42,6 +42,7 @@
   async function requireEditor(action){
     if(await editorSession)action();
     else{
+      if($('#nb-read-view').open) { $('#nb-read-view').close(); showHome(); }
       login.hidden=false;
       status('Для редагування увійдіть через GitHub.');
       login.focus();
@@ -126,10 +127,15 @@
     for(const node of nodes){const text=node.textContent;expression.lastIndex=0;let match,start=0;const fragment=document.createDocumentFragment();while((match=expression.exec(text))){fragment.append(text.slice(start,match.index));const mark=document.createElement('mark');mark.textContent=match[0];fragment.append(mark);start=match.index+match[0].length;}if(start){fragment.append(text.slice(start));node.replaceWith(fragment);}}
   }
   function switchView(next){
+    if(next==='read'){
+      if(!$('#nb-read-view').open){modalOrigin=view; $('#nb-read-view').showModal();}
+      view='read'; root.dataset.view='read'; return;
+    }
+    if($('#nb-read-view').open) $('#nb-read-view').close();
     view=next;
     root.dataset.view=next==='catalog'?'search':next;
     if(root.dataset.view==='search'||next==='quick')returnToResults=null;
-    for(const name of ['read','quick','search','edit']){
+    for(const name of ['home','quick','search','edit']){
       const id=name==='edit'?'editor':name;
       $(`#nb-${id}-view`).hidden=name!==root.dataset.view;
     }
@@ -225,7 +231,7 @@
     if(event.key==='Escape'){event.preventDefault();closeConfirm();}
     if(event.key==='Tab'){const first=$('#nb-stay'),last=$('#nb-leave');if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}
   });
-  $('#nb-books').addEventListener('click',event=>{const button=event.target.closest('[data-book]');if(!button)return;safeLeave(()=>{const next=all().find(n=>n.book===button.dataset.book);if(next)openNote(next.id);});});
+  $('#nb-books').addEventListener('click',event=>{const button=event.target.closest('[data-book]');if(!button)return;safeLeave(()=>openBook(button.dataset.book));});
   $('#nb-page-select').addEventListener('change',event=>openNote(event.target.value));
   for(const id of ['#nb-prev','#nb-next'])$(id).addEventListener('click',event=>openNote(event.currentTarget.dataset.id));
   function rankNote(note,commandQuery,terms,words){
@@ -257,7 +263,7 @@
       activeQuery='';
       if(view==='catalog'||(view==='search'&&searchOrigin==='catalog'))renderResults('');
       else if(view==='search'&&searchOrigin==='quick')renderQuick();
-      else if(view==='search')renderPage();
+      else if(view==='search')showHome();
       return;
     }
     if(view!=='search'){
@@ -270,7 +276,7 @@
     const platform=$('#nb-platform-filter input:checked').value;
     const onlyFavorites=$('#nb-only-favorites').checked;
     return all().filter(note=>
-      (!platform||note.platforms?.includes(platform))&&(!onlyFavorites||state.favorites.includes(note.id))
+      (!selectedBook||note.book===selectedBook)&&(!platform||note.platforms?.includes(platform))&&(!onlyFavorites||state.favorites.includes(note.id))
     );
   }
   function renderResults(query){
@@ -285,8 +291,8 @@
         .filter(result=>result.commandRank||result.score)
         .sort((a,b)=>b.commandRank-a.commandRank||b.score-a.score):
       notes.sort((a,b)=>titleOrder.compare(a.title,b.title)).map(note=>({note}));
-    $('#nb-results-heading').textContent=query?'Результати пошуку':'Каталог команд';
-    $('#nb-clear-search').textContent=query?'Очистити пошук':'До нотатки';
+    $('#nb-results-heading').textContent=query?'Результати пошуку':selectedBook?bookName(selectedBook):'Каталог команд';
+    $('#nb-clear-search').textContent=query?'Очистити пошук':'На головну';
     const catalogCount=onlyFavorites?'Обраних нотаток':'Нотаток у каталозі';
     $('#nb-result-count').textContent=query?`Знайдено: ${matches.length} · «${query}»`:`${catalogCount}: ${matches.length}`;
     $('#nb-search-keys').hidden=!matches.length;
@@ -438,6 +444,7 @@
   symptomSave.addEventListener('click',saveSearchSymptom);
   $('#nb-catalog').addEventListener('click',()=>safeLeave(()=>{
     $('#nb-query').value='';
+    selectedBook='';
     $('#nb-platform-filter input').checked=true;
     limit=8;
     renderResults('');
@@ -446,7 +453,7 @@
     limit=8;
     renderResults(activeQuery);
   });
-  $('#nb-query').addEventListener('input',()=>{limit=8;if(view==='edit')safeLeave(search);else search();});
+  $('#nb-query').addEventListener('input',()=>{limit=8;if(view==='home')selectedBook='';if(view==='edit')safeLeave(search);else search();});
   $('#nb-query').addEventListener('keydown',event=>{
     if(event.key!=='ArrowDown'||event.isComposing||root.dataset.view!=='search')return;
     const first=$('#nb-results [data-note]');
@@ -501,7 +508,7 @@
     target.focus();
   });
   $('#nb-clear-search').addEventListener('click',()=>{
-    if(view==='catalog'){renderPage();$('#nb-favorite').focus();return;}
+    if(view==='catalog'){showHome();return;}
     $('#nb-query').value='';
     limit=8;
     search();
@@ -594,6 +601,27 @@
     status('Натисніть Ctrl+C або ⌘C для копіювання.');
   });
   root.addEventListener('keydown',event=>{if(event.key==='/'&&!event.target.closest('input,textarea,select')){event.preventDefault();$('#nb-query').focus();}if(event.key==='Escape'&&event.target===$('#nb-query')){$('#nb-query').value='';search();}});
-  restore();
-  renderPage();
+  function renderHome(){
+    const descriptions={workstations:'Windows, принтери та робочі місця',servers:'Linux, Docker та системні служби',network:'DNS, SSH, мережі та доступ',files:'Файли, права та перенесення',deploy:'Git, розгортання та відновлення'};
+    $('#nb-hero-count').textContent=all().length;
+    $('#nb-home-books').innerHTML=books.map(book=>`<button type="button" class="nb-home-card" data-home-book="${book.id}"><span class="nb-card-label">РОБОЧИЙ РОЗДІЛ · ${all().filter(n=>n.book===book.id).length} НОТАТОК</span><strong>${esc(book.name)}</strong><span>${descriptions[book.id]}</span><span class="nb-card-action">Переглянути розділ</span></button>`).join('');
+    $('#nb-home-recent').innerHTML=state.recent.map(id=>all().find(n=>n.id===id)).filter(Boolean).slice(0,3).map(note=>`<button type="button" class="nb-recent-card" data-home-note="${esc(note.id)}"><span class="nb-card-label">${esc(bookName(note.book))}</span><strong>${esc(note.title)}</strong><span>${esc(note.originTitle||'Власна нотатка')}</span></button>`).join('');
+  }
+  function showHome(){ selectedBook=''; $('#nb-query').value=''; renderHome(); switchView('home'); }
+  function openBook(id){selectedBook=id; $('#nb-query').value=''; $('#nb-platform-filter input').checked=true; $('#nb-only-favorites').checked=false; limit=8; renderResults(''); closeMenu();}
+  function closeMenu(){ $('#nb-sidebar').hidden=true; document.querySelector('.menu-toggle').setAttribute('aria-expanded','false'); }
+  document.querySelector('.menu-toggle').addEventListener('click',()=>{const menu=$('#nb-sidebar');menu.hidden=!menu.hidden;document.querySelector('.menu-toggle').setAttribute('aria-expanded',String(!menu.hidden));if(!menu.hidden)$('#nb-menu-filter').focus();});
+  $('#nb-menu-close').addEventListener('click',closeMenu);
+  $('#nb-menu-filter').addEventListener('input',event=>{for(const button of $('#nb-books').children)button.hidden=!norm(button.textContent).includes(norm(event.target.value));});
+  $('#nb-home-books').addEventListener('click',event=>{const button=event.target.closest('[data-home-book]');if(button)openBook(button.dataset.homeBook);});
+  $('#nb-home-recent').addEventListener('click',event=>{const button=event.target.closest('[data-home-note]');if(button)openNote(button.dataset.homeNote);});
+  $('#nb-hero-catalog').addEventListener('click',()=>$('#nb-catalog').click());
+  $('#nb-home-quick').addEventListener('click',()=>$('#nb-quick').click());
+  $('#nb-catalog').addEventListener('click',closeMenu); $('#nb-quick').addEventListener('click',closeMenu);
+  function closeNote(){if(returnToResults){$('#nb-back-results').click();return;} if(modalOrigin==='quick'){renderQuick();return;} showHome();}
+  $('#nb-modal-close').addEventListener('click',closeNote);
+  $('#nb-read-view').addEventListener('cancel',event=>{event.preventDefault();closeNote();});
+  $('#nb-read-view').addEventListener('click',event=>{if(event.target===$('#nb-read-view'))closeNote();});
+  document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();$('#nb-query').focus();}if(event.key==='Escape'&&!$('#nb-sidebar').hidden)closeMenu();});
+  restore(); renderNav(); showHome();
 })();
