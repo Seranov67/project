@@ -6,123 +6,291 @@ const records = await notebookRecords();
 const data = JSON.stringify(records).replaceAll('<', '\\u003c');
 ---
 <div id="opscards-quick-access" aria-label="Технічний блокнот OpsCards">
-  <div class="nb-toolbar">
-    <label class="nb-search"><span class="nb-sr">Пошук у нотатках</span><input id="nb-query" type="search" placeholder="Знайти команду чи нотатку…" autocomplete="off"><kbd>/</kbd></label>
-    <button class="nb-primary" type="button" id="nb-new" hidden><span>Нова нотатка</span></button>
-    <a class="nb-secondary" id="nb-login" href="/api/editor?action=login&amp;next=notebook" hidden>Увійти для редагування</a>
-  </div>
   <div class="nb-layout">
     <aside class="nb-sidebar" id="nb-sidebar" aria-label="Навігація" hidden>
-      <div class="nb-drawer-head"><strong>opscards:// <span>меню</span></strong><button type="button" id="nb-menu-close" aria-label="Закрити меню">✕</button></div>
-      <label class="nb-drawer-search"><span class="nb-sr">Фільтр розділів</span><input id="nb-menu-filter" type="search" placeholder="Фільтр розділів…"></label>
+      <div class="nb-drawer-head">
+        <strong>opscards:// <span>меню</span></strong>
+        <button type="button" id="nb-menu-close" aria-label="Закрити меню">✕</button>
+      </div>
+      <label class="nb-drawer-search">
+        <span class="nb-sr">Фільтр розділів</span>
+        <input id="nb-menu-filter" type="search" placeholder="Фільтр розділів…" />
+      </label>
       <nav class="nb-home-nav" aria-label="Каталог і швидкий доступ">
+        <button type="button" class="nb-book" id="nb-home-nav-btn"><span>Головна (Бенто)</span></button>
         <button type="button" class="nb-book" id="nb-catalog" aria-controls="nb-search-view"><span>Каталог команд</span></button>
         <button type="button" class="nb-book" id="nb-quick" aria-controls="nb-quick-view"><span>Швидкий доступ</span></button>
       </nav>
       <p class="nb-side-label">Робочі розділи</p>
       <nav id="nb-books" aria-label="Розділи блокнота"></nav>
-      <div class="nb-sidebar-bottom"><span>На основі ваших записів<br><span id="nb-source-count"></span></span></div>
+      <p class="nb-side-label">Сторінки</p>
+      <nav class="nb-pages-nav" aria-label="Інші сторінки">
+        <a class="nb-book" href="/sheet"><span>Шпаргалка CLI</span></a>
+        <a class="nb-book" href="/about"><span>Принципи якості</span></a>
+        <a class="nb-book" href="/admin"><span>Редактор карток</span></a>
+      </nav>
+      <div class="nb-sidebar-bottom">
+        <span>На основі ваших записів<br /><span id="nb-source-count"></span></span>
+      </div>
     </aside>
-    <main class="nb-main" id="main-content">
+
+    <main class="nb-main bento-shell" id="main-content">
       <section id="nb-home-view" class="nb-home">
-        <div class="nb-breadcrumb">⌂ &nbsp; / &nbsp; Блокнот</div>
-        <div class="nb-hero"><div><span class="nb-pill">✦ &nbsp; ПРАКТИЧНА БАЗА ЗНАНЬ</span><h1>OpsCards</h1><p>Команди та пояснення для щоденної роботи системного адміністратора.</p></div><div class="nb-hero-actions"><div class="nb-stat"><span>НОТАТОК У КАТАЛОЗІ</span><strong id="nb-hero-count"></strong></div><button type="button" class="nb-primary" id="nb-hero-catalog">Відкрити каталог</button></div></div>
-        <div class="nb-section-heading"><div><span class="nb-kicker">ВАШ РОБОЧИЙ ПРОСТІР</span><h2>Оберіть розділ</h2><p>Перевірені команди, діагностика та короткі пояснення під рукою.</p></div></div>
-        <div id="nb-home-books" class="nb-home-books"></div>
-        <div class="nb-section-heading nb-recent-heading"><div><span class="nb-kicker">ПРОДОВЖИТИ РОБОТУ</span><h2>Нещодавні нотатки</h2><p>Швидкий доступ до нещодавно відкритих команд.</p></div><button type="button" class="nb-secondary" id="nb-home-quick">Усе обране та нещодавнє</button></div>
-        <div id="nb-home-recent" class="nb-home-recent"></div>
+        <div id="nb-home-books" class="nb-bento-grid" aria-label="Основні розділи OpsCards">
+          <article class="nb-bento-hero">
+            <header class="nb-bento-tile-head">
+              <span class="bento-pill">
+                <span class="bento-pill-dot" aria-hidden="true"></span>
+                <span>ПРАКТИЧНА БАЗА ЗНАНЬ</span>
+              </span>
+              <svg class="nb-arrow-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"></path></svg>
+            </header>
+            <div class="nb-bento-hero-body">
+              <h1>OPSCARDS</h1>
+              <p>Перевірені команди, діагностика та короткі пояснення для щоденної роботи системного адміністратора завжди під рукою.</p>
+            </div>
+            <footer class="nb-bento-hero-foot">
+              <div class="nb-hero-stat">
+                <strong id="nb-hero-count" class="tabular-nums"></strong>
+                <span>НОТАТОК У КАТАЛОЗІ</span>
+              </div>
+              <button type="button" class="pill-btn pill-btn-primary" id="nb-hero-catalog">Відкрити каталог</button>
+            </footer>
+          </article>
+        </div>
+
+        <section id="recent" class="nb-recent-section" aria-labelledby="recent-heading">
+          <div class="nb-section-heading">
+            <div>
+              <div class="nb-kicker-row">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+                <span class="nb-kicker">ПРОДОВЖИТИ РОБОТУ</span>
+              </div>
+              <h2 id="recent-heading">Нещодавні та обрані нотатки</h2>
+              <p>Швидкий доступ до нещодавно відкритих команд, скриптів та діагностичних карток.</p>
+            </div>
+            <div class="nb-section-actions">
+              <button type="button" class="pill-btn pill-btn-surface nb-incident-toggle" id="nb-home-incident" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+                <span>Режим інциденту</span>
+              </button>
+              <button type="button" class="pill-btn pill-btn-surface" id="nb-home-quick">Усе обране та нещодавнє</button>
+            </div>
+          </div>
+
+          <div class="nb-pinned-strip" aria-label="Закріплені команди">
+            <div class="nb-pinned-head">
+              <span class="nb-kicker-row">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg>
+                <span class="nb-kicker">ЗАКРІПЛЕНІ КОМАНДИ</span>
+              </span>
+              <span class="nb-pinned-hint">1-клік копіювання</span>
+            </div>
+            <div id="nb-pinned-list" class="nb-pinned-grid"></div>
+          </div>
+
+          <div id="nb-home-recent" class="nb-home-recent"></div>
+        </section>
       </section>
-      <dialog id="nb-read-view" aria-labelledby="nb-title"><button type="button" id="nb-modal-close" class="nb-modal-close" aria-label="Закрити нотатку">✕</button>
-        <button class="nb-secondary" id="nb-back-results" type="button" hidden></button>
-        <div class="nb-location"><span id="nb-book-name"></span><span aria-hidden="true">/</span><span id="nb-tool-name"></span></div>
-        <label class="nb-page-picker"><span>Сторінки розділу</span><select id="nb-page-select" aria-label="Сторінка розділу"></select></label>
+
+      <dialog id="nb-read-view" aria-labelledby="nb-title">
+        <div class="nb-modal-topbar">
+          <div class="nb-modal-nav-left">
+            <button class="pill-btn pill-btn-surface" id="nb-back-results" type="button" hidden></button>
+            <div class="nb-location">
+              <span id="nb-book-name"></span>
+              <span aria-hidden="true">/</span>
+              <span id="nb-tool-name"></span>
+            </div>
+          </div>
+          <button type="button" id="nb-modal-close" class="nb-modal-close" aria-label="Закрити нотатку">✕</button>
+        </div>
+
+        <label class="nb-page-picker">
+          <span>Сторінки розділу</span>
+          <select id="nb-page-select" aria-label="Сторінка розділу"></select>
+        </label>
+
         <article class="nb-document" id="nb-document">
-          <div class="nb-note-meta"><span class="nb-platform" id="nb-platform"></span><span id="nb-origin-label"></span></div>
-          <div class="nb-title-line"><h1 id="nb-title"></h1><div class="nb-note-actions"><button class="nb-secondary nb-favorite" id="nb-favorite" type="button" aria-pressed="false">Обране</button><button class="nb-secondary" id="nb-edit" type="button">Редагувати</button></div></div>
+          <div class="nb-note-meta">
+            <span class="nb-platform" id="nb-platform"></span>
+            <span class="nb-origin-pill" id="nb-origin-label"></span>
+          </div>
+          <div class="nb-title-line">
+            <h1 id="nb-title"></h1>
+            <div class="nb-note-actions">
+              <button class="pill-btn pill-btn-surface nb-favorite" id="nb-favorite" type="button" aria-pressed="false">Обране</button>
+              <button class="pill-btn pill-btn-surface" id="nb-edit" type="button">Редагувати</button>
+            </div>
+          </div>
           <div id="nb-command-zone"></div>
           <div class="nb-prose" id="nb-description"></div>
           <div class="nb-sources" id="nb-sources"></div>
         </article>
-        <nav class="nb-page-nav" aria-label="Сусідні нотатки"><button class="nb-text-button" id="nb-prev" type="button"></button><button class="nb-text-button" id="nb-next" type="button"></button></nav>
+
+        <nav class="nb-page-nav" aria-label="Сусідні нотатки">
+          <button class="nb-text-button" id="nb-prev" type="button"></button>
+          <button class="nb-text-button" id="nb-next" type="button"></button>
+        </nav>
       </dialog>
-      <section id="nb-quick-view" aria-labelledby="nb-quick-heading" hidden>
-        <h1 id="nb-quick-heading">Швидкий доступ</h1>
-        <section class="nb-quick-group" aria-labelledby="nb-favorites-heading">
-          <h2 id="nb-favorites-heading">Обране</h2>
-          <p id="nb-favorites-empty">Натисніть «Обране» в нотатці, щоб додати її сюди.</p>
-          <ul id="nb-favorites-list"></ul>
-        </section>
-        <section class="nb-quick-group" aria-labelledby="nb-recent-heading">
-          <h2 id="nb-recent-heading">Нещодавно відкриті</h2>
-          <ul id="nb-recent-list"></ul>
-        </section>
+
+      <section id="nb-quick-view" class="nb-subview" aria-labelledby="nb-quick-heading" hidden>
+        <nav class="bento-breadcrumb" aria-label="Навігаційний шлях">
+          <div class="bento-breadcrumb-trail">
+            <button type="button" class="nb-crumb-btn" id="nb-quick-home-crumb">Головна</button>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Швидкий доступ</span>
+          </div>
+          <button type="button" class="pill-btn pill-btn-surface" id="nb-quick-back">← Усі розділи</button>
+        </nav>
+        <div class="bento-card nb-quick-card">
+          <span class="bento-pill"><span class="bento-pill-dot" aria-hidden="true"></span><span>ОБРАНЕ ТА ІСТОРІЯ</span></span>
+          <h1 id="nb-quick-heading">Швидкий доступ</h1>
+          <section class="nb-quick-group" aria-labelledby="nb-favorites-heading">
+            <h2 id="nb-favorites-heading">Обране</h2>
+            <p id="nb-favorites-empty">Натисніть «Обране» в нотатці, щоб додати її сюди.</p>
+            <ul id="nb-favorites-list"></ul>
+          </section>
+          <section class="nb-quick-group" aria-labelledby="nb-recent-heading">
+            <h2 id="nb-recent-heading">Нещодавно відкриті</h2>
+            <ul id="nb-recent-list"></ul>
+          </section>
+        </div>
       </section>
-      <section id="nb-search-view" hidden>
-        <div class="nb-search-heading">
-          <h1 id="nb-results-heading">Результати пошуку</h1>
-          <button class="nb-secondary" type="button" id="nb-clear-search">Закрити пошук</button>
-        </div>
-        <div class="nb-search-filters" id="nb-search-filters">
-          <fieldset id="nb-platform-filter">
-            <legend class="nb-sr">Фільтр за платформою</legend>
-            <label><input class="nb-sr" type="radio" name="nb-platform-filter" value="" checked><span>Усі</span></label>
-            <label><input class="nb-sr" type="radio" name="nb-platform-filter" value="linux"><span>Linux</span></label>
-            <label><input class="nb-sr" type="radio" name="nb-platform-filter" value="windows"><span>Windows</span></label>
-            <label><input class="nb-sr" type="radio" name="nb-platform-filter" value="macos"><span>macOS</span></label>
-          </fieldset>
-          <label class="nb-only-favorites"><input id="nb-only-favorites" type="checkbox">Лише обране</label>
-        </div>
-        <div class="nb-search-summary">
-          <p class="nb-result-count" id="nb-result-count" aria-live="polite"></p>
-          <p class="nb-search-keys" id="nb-search-keys">↓ до результатів · Tab до дій</p>
-        </div>
+
+      <section id="nb-search-view" class="nb-subview" hidden>
+        <nav class="bento-breadcrumb" aria-label="Навігаційний шлях">
+          <div class="bento-breadcrumb-trail">
+            <button type="button" class="nb-crumb-btn" id="nb-search-home-crumb">Головна</button>
+            <span aria-hidden="true">/</span>
+            <span id="nb-search-crumb-label" aria-current="page">Каталог команд</span>
+          </div>
+          <button class="pill-btn pill-btn-surface" type="button" id="nb-clear-search">← Усі розділи</button>
+        </nav>
+
+        <section class="nb-category-banner bento-card">
+          <div class="nb-category-banner-top">
+            <div class="nb-category-banner-copy">
+              <span class="bento-pill">
+                <span class="bento-pill-dot" aria-hidden="true"></span>
+                <span class="nb-result-count" id="nb-result-count" aria-live="polite"></span>
+              </span>
+              <h1 id="nb-results-heading">Каталог команд</h1>
+              <p id="nb-results-subtitle">Перевірені команди, діагностика та короткі пояснення для щоденної роботи.</p>
+            </div>
+            <button class="pill-btn pill-btn-primary" type="button" id="nb-section-new" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+              <span>Нова нотатка</span>
+            </button>
+          </div>
+
+          <div class="nb-search-filters" id="nb-search-filters">
+            <div class="nb-filter-left">
+              <fieldset id="nb-platform-filter">
+                <legend class="nb-sr">Фільтр за платформою</legend>
+                <label><input class="nb-sr" type="radio" name="nb-platform-filter" value="" checked /><span>Усі</span></label>
+                <label><input class="nb-sr" type="radio" name="nb-platform-filter" value="linux" /><span>Linux</span></label>
+                <label><input class="nb-sr" type="radio" name="nb-platform-filter" value="windows" /><span>Windows</span></label>
+                <label><input class="nb-sr" type="radio" name="nb-platform-filter" value="macos" /><span>macOS</span></label>
+              </fieldset>
+              <label class="nb-only-favorites"><input id="nb-only-favorites" type="checkbox" /><span>Лише обране</span></label>
+            </div>
+            <button type="button" class="pill-btn pill-btn-surface nb-incident-toggle" id="nb-search-incident" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+              <span>Режим інциденту</span>
+            </button>
+          </div>
+        </section>
+
+        <p class="nb-search-keys" id="nb-search-keys">↓ до результатів · Tab до дій · Esc до пошуку</p>
         <div id="nb-results"></div>
+
         <div id="nb-symptom-action" hidden>
-          <button class="nb-secondary" id="nb-start-symptom" type="button" aria-controls="nb-symptom-picker" aria-expanded="false">Зберегти як симптом</button>
+          <button class="pill-btn pill-btn-surface" id="nb-start-symptom" type="button" aria-controls="nb-symptom-picker" aria-expanded="false">Зберегти як симптом</button>
           <form id="nb-symptom-picker" hidden>
             <p class="nb-symptom-value">Симптом — <strong id="nb-symptom-value"></strong></p>
-            <label>Знайти нотатку<input type="search" id="nb-symptom-find" placeholder="Назва або команда" autocomplete="off"></label>
+            <label>Знайти нотатку<input type="search" id="nb-symptom-find" placeholder="Назва або команда" autocomplete="off" /></label>
             <label>Нотатка<select id="nb-symptom-note" required></select></label>
             <p class="nb-editor-hint" id="nb-symptom-selection" hidden></p>
             <p class="nb-form-error" id="nb-symptom-error" role="alert" hidden></p>
             <p class="nb-editor-hint">Симптом стане доступним у публічному пошуку після збірки.</p>
             <div class="nb-editor-actions">
-              <button class="nb-primary" id="nb-link-symptom" type="button" disabled>Прив’язати до нотатки</button>
-              <button class="nb-secondary" id="nb-cancel-symptom" type="button">Скасувати</button>
+              <button class="pill-btn pill-btn-primary" id="nb-link-symptom" type="button" disabled>Прив’язати до нотатки</button>
+              <button class="pill-btn pill-btn-surface" id="nb-cancel-symptom" type="button">Скасувати</button>
             </div>
           </form>
         </div>
-        <button class="nb-secondary" type="button" id="nb-more-results" hidden>Показати решту</button>
+
+        <button class="pill-btn pill-btn-surface" type="button" id="nb-more-results" hidden>Показати решту</button>
       </section>
-      <section id="nb-editor-view" hidden>
-        <div class="nb-location"><span id="nb-editor-context"></span><span aria-hidden="true">/</span><span>Редагування</span></div>
-        <h1 id="nb-editor-heading">Редагувати нотатку</h1>
-        <form id="nb-editor">
-          <label>Назва<input name="title" required maxlength="200" placeholder="Наприклад: Перезапустити DNS"></label>
-          <label>Розділ<select name="book" id="nb-edit-book"></select></label>
-          <fieldset class="nb-editor-platforms">
-            <legend>Платформи</legend>
-            <label><input type="checkbox" name="platform" value="linux">Linux</label>
-            <label><input type="checkbox" name="platform" value="windows">Windows</label>
-            <label><input type="checkbox" name="platform" value="macos">macOS</label>
-          </fieldset>
-          <label>Команда або клавіші <span class="nb-optional">необов’язково</span><textarea name="command" class="nb-mono" rows="3" maxlength="4000" placeholder="sudo systemctl restart systemd-resolved"></textarea></label>
-          <div class="nb-edit-symptoms">
-            <label for="nb-edit-symptoms">Симптоми</label>
-            <p class="nb-editor-hint" id="nb-symptoms-hint">Одне формулювання на рядок.</p>
-            <textarea id="nb-edit-symptoms" name="symptoms" rows="3" maxlength="2000" aria-describedby="nb-symptoms-hint" placeholder="внутрішній сайт не відкривається за назвою"></textarea>
+
+      <section id="nb-editor-view" class="nb-subview" hidden>
+        <div class="nb-editor-grid">
+          <div class="bento-card nb-editor-card">
+            <div class="nb-location">
+              <span id="nb-editor-context"></span>
+              <span aria-hidden="true">/</span>
+              <span>Редагування</span>
+            </div>
+            <h1 id="nb-editor-heading">Редагувати нотатку</h1>
+            <form id="nb-editor">
+              <label>Назва<input name="title" required maxlength="200" placeholder="Наприклад: Перезапустити DNS" /></label>
+              <label>Розділ<select name="book" id="nb-edit-book"></select></label>
+              <fieldset class="nb-editor-platforms">
+                <legend>Платформи</legend>
+                <label><input type="checkbox" name="platform" value="linux" />Linux</label>
+                <label><input type="checkbox" name="platform" value="windows" />Windows</label>
+                <label><input type="checkbox" name="platform" value="macos" />macOS</label>
+              </fieldset>
+              <label>Команда або клавіші <span class="nb-optional">необов’язково</span><textarea name="command" class="nb-mono" rows="3" maxlength="4000" placeholder="sudo systemctl restart systemd-resolved"></textarea></label>
+              <div class="nb-edit-symptoms">
+                <label for="nb-edit-symptoms">Симптоми</label>
+                <p class="nb-editor-hint" id="nb-symptoms-hint">Одне формулювання на рядок.</p>
+                <textarea id="nb-edit-symptoms" name="symptoms" rows="3" maxlength="2000" aria-describedby="nb-symptoms-hint" placeholder="внутрішній сайт не відкривається за назвою"></textarea>
+              </div>
+              <label>Пояснення<textarea name="description" rows="7" maxlength="8000" placeholder="Що робить команда і коли вона потрібна. Можна використовувати Markdown."></textarea></label>
+              <details class="nb-extra"><summary>Джерело за потреби</summary><label>Посилання<input name="source" type="url" placeholder="https://…" /></label></details>
+              <p class="nb-form-error" id="nb-form-error" role="alert"></p>
+              <div class="nb-editor-actions">
+                <button class="pill-btn pill-btn-primary" id="nb-save" type="button">Зберегти</button>
+                <button class="pill-btn pill-btn-surface" id="nb-cancel" type="button">Скасувати</button>
+              </div>
+              <p class="nb-editor-hint">Збережені зміни публікуються в OpsCards після збірки.</p>
+            </form>
           </div>
-          <label>Пояснення<textarea name="description" rows="7" maxlength="8000" placeholder="Що робить команда і коли вона потрібна. Можна використовувати Markdown."></textarea></label>
-          <details class="nb-extra"><summary>Джерело за потреби</summary><label>Посилання<input name="source" type="url" placeholder="https://…"></label></details>
-          <p class="nb-form-error" id="nb-form-error" role="alert"></p>
-          <div class="nb-editor-actions"><button class="nb-primary" id="nb-save" type="button">Зберегти</button><button class="nb-secondary" id="nb-cancel" type="button">Скасувати</button></div>
-          <p class="nb-editor-hint">Збережені зміни публікуються в OpsCards після збірки.</p>
-        </form>
+
+          <aside class="nb-editor-preview-col" aria-label="Попередній перегляд картки">
+            <div class="nb-preview-head">
+              <span>ПОПЕРЕДНІЙ ПЕРЕГЛЯД КАРТКИ</span>
+              <span class="nb-preview-live">LIVE</span>
+            </div>
+            <article class="bento-card nb-preview-card">
+              <span class="bento-pill" id="nb-preview-book">РОЗДІЛ</span>
+              <h3 id="nb-preview-title">Назва нотатки</h3>
+              <p id="nb-preview-desc">Короткий опис і контекст команди з’явиться тут.</p>
+              <code id="nb-preview-cmd" class="nb-preview-cmd">sudo systemctl status</code>
+            </article>
+          </aside>
+        </div>
       </section>
     </main>
   </div>
-  <footer class="nb-footer"><span>Технічний блокнот</span><span id="nb-status" role="status" aria-live="polite">Оберіть сторінку, шукайте або редагуйте запис.</span></footer>
-  <div class="nb-confirm" id="nb-confirm" hidden role="alertdialog" aria-modal="true" aria-labelledby="nb-confirm-title"><div class="nb-confirm-content"><h2 id="nb-confirm-title">Залишити незбережені зміни?</h2><p>Текст у формі ще не збережений.</p><div><button class="nb-secondary" id="nb-stay" type="button">Продовжити редагування</button><button class="nb-primary" id="nb-leave" type="button">Вийти без збереження</button></div></div></div>
+
+  <div class="nb-status-bar">
+    <span class="status-dot" aria-hidden="true"></span>
+    <span id="nb-status" role="status" aria-live="polite">Оберіть розділ, шукайте або відкрийте нотатку.</span>
+  </div>
+
+  <div class="nb-confirm" id="nb-confirm" hidden role="alertdialog" aria-modal="true" aria-labelledby="nb-confirm-title">
+    <div class="nb-confirm-content">
+      <h2 id="nb-confirm-title">Залишити незбережені зміни?</h2>
+      <p>Текст у формі ще не збережений.</p>
+      <div>
+        <button class="pill-btn pill-btn-surface" id="nb-stay" type="button">Продовжити редагування</button>
+        <button class="pill-btn pill-btn-primary" id="nb-leave" type="button">Вийти без збереження</button>
+      </div>
+    </div>
+  </div>
 </div>
 <script type="application/json" id="nb-records" set:html={data} is:inline></script>
 <script src="/notebook.js" type="module" is:inline></script>

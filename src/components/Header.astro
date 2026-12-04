@@ -1,29 +1,71 @@
 ---
-const { showSearch = true } = Astro.props;
+interface Props {
+  notebook?: boolean;
+}
+const { notebook = false } = Astro.props;
 ---
 <header class="site-header">
-  <div class="shell header-inner">
-    <button class="menu-toggle" type="button" aria-label="Відкрити меню" aria-expanded="false" aria-controls="nb-sidebar">☰</button>
-    <a class="brand" href="/" aria-label="OpsCards — на головну">
-      <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
-      <span>OpsCards</span>
-    </a>
-    <nav class="header-nav" aria-label="Основна навігація">
-      <a href="/">Блокнот</a>
-      <a href="/sheet">Шпаргалка</a>
-      <a href="/about">Про довідник</a>
-    </nav>
-    <div class="header-actions">
-      <a class="editor-header-link" href="/admin">Редактор</a>
-      {showSearch && <button class="search-trigger" type="button" data-open-search aria-haspopup="dialog">
+  <div class="bento-shell header-inner">
+    <div class="header-brand-group">
+      {notebook && (
+        <button class="menu-toggle" type="button" aria-label="Відкрити навігацію розділів" aria-expanded="false" aria-controls="nb-sidebar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+        </button>
+      )}
+      <a class="brand" href="/" aria-label="OpsCards — на головну">
+        <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
+        <span class="brand-word">opscards</span>
+      </a>
+    </div>
+
+    {notebook ? (
+      <label class="header-search-pill nb-search-pill">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
-        <span>Пошук</span>
+        <span class="sr-only">Пошук у нотатках</span>
+        <input id="nb-query" type="search" placeholder="Пошук у нотатках: gpupdate, docker, ssh…" autocomplete="off" />
         <kbd>/</kbd>
-      </button>}
-      <button class="icon-button" type="button" data-theme-toggle aria-label="Змінити колірну схему" aria-pressed="false">
+      </label>
+    ) : (
+      <button class="header-search-pill search-trigger" type="button" data-open-search aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+        <span class="search-trigger-placeholder">Пошук у нотатках: docker, ssh, dns…</span>
+        <kbd>/</kbd>
+      </button>
+    )}
+
+    <div class="header-actions">
+      <div class="status-pill" aria-label="База знань онлайн">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>UA</span>
+      </div>
+
+      <button class="icon-button" type="button" data-theme-toggle aria-label="Перемкнути світлу або темну тему" aria-pressed="false">
         <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"></path></svg>
         <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"></path></svg>
       </button>
+
+      <a class="pill-btn pill-btn-surface editor-header-link" href="/admin" aria-label="Редактор">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+        <span>Редактор</span>
+      </a>
+
+      {notebook ? (
+        <>
+          <button class="pill-btn pill-btn-primary" type="button" id="nb-new" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+            <span>Нова</span>
+          </button>
+          <a class="pill-btn pill-btn-ink" id="nb-login" href="/api/editor?action=login&amp;next=notebook">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><path d="M10 17l5-5-5-5"></path><path d="M15 12H3"></path></svg>
+            <span>Увійти</span>
+          </a>
+        </>
+      ) : (
+        <a class="pill-btn pill-btn-ink" href="/admin">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><path d="M10 17l5-5-5-5"></path><path d="M15 12H3"></path></svg>
+          <span>Увійти</span>
+        </a>
+      )}
     </div>
   </div>
 </header>

@@ -1,19 +1,20 @@
 (() => {
   const root=document.getElementById('opscards-quick-access');
-  const $=s=>root.querySelector(s);
+  if(!root)return;
+  const $=s=>root.querySelector(s)||document.querySelector(s);
   const records=JSON.parse(document.getElementById('nb-records').textContent);
   const books=[
-    {id:'workstations',name:'Комп’ютери користувачів'},
-    {id:'servers',name:'Сервери та служби'},
-    {id:'network',name:'Мережа та доступ'},
-    {id:'files',name:'Файли та перенесення'},
-    {id:'deploy',name:'Розгортання та Git'}
+    {id:'workstations',name:'Комп’ютери користувачів',short:'РОБОЧІ МІСЦЯ',caption:'WINDOWS, ПРИНТЕРИ ТА GPO',desc:'Windows, принтери, групові політики, RDP та робочі місця.',badge:'РОБОЧІ МІСЦЯ',tone:''},
+    {id:'servers',name:'Сервери та служби',short:'СЕРВЕРИ',caption:'LINUX, DOCKER ТА СЛУЖБИ',desc:'Перевірені команди для адміністрування Linux, systemd, Docker та аналізу журналів.',badge:'СЕРВЕРИ',tone:'nb-cat-badge--alt'},
+    {id:'network',name:'Мережа та доступ',short:'МЕРЕЖА ТА ДОСТУП',caption:'DNS, SSH, ТУНЕЛІ, БРАНДМАУЕРИ ТА МЕРЕЖЕВА ДІАГНОСТИКА',desc:'Діагностика DNS, SSH-тунелі, перевірка HTTP, WireGuard і мережеві порти.',badge:'МЕРЕЖА',tone:'nb-cat-badge--sec',wide:true,pill:'ssh · dig · ss'},
+    {id:'files',name:'Файли та перенесення',short:'ФАЙЛИ',caption:'ПРАВА, RSYNC ТА ПЕРЕНЕСЕННЯ',desc:'Права доступу, пошук файлів, синхронізація rsync та Midnight Commander.',badge:'ФАЙЛИ',tone:'nb-cat-badge--alt',compact:true},
+    {id:'deploy',name:'Розгортання та Git',short:'GIT ТА ДЕПЛОЙ',caption:'РОЗГОРТАННЯ ТА ВІДНОВЛЕННЯ',desc:'Git-відновлення, робочий цикл, Ansible та розгортання інфраструктури.',badge:'GIT',tone:'nb-cat-badge--ter',compact:true}
   ];
   const firstId=records.find(n=>n.id==='windows-gpo-msi--1')?.id||records[0].id;
   const defaults=()=>({id:firstId,book:'workstations',overrides:{},favorites:[],recent:[firstId]});
-  let state=defaults(), view='read',activeQuery='',limit=8,dirty=false,editingId=null,returnFocus=null,pendingLeave=null;
-  let searchOrigin='home',returnToResults=null, selectedBook='', modalOrigin='home';
-  const recentLimit=6;
+  let state=defaults(), view='home',activeQuery='',limit=9,dirty=false,editingId=null,returnFocus=null,pendingLeave=null;
+  let searchOrigin='home',returnToResults=null, selectedBook='', modalOrigin='home', incidentMode=false;
+  const recentLimit=8;
   const storageKey='opscards-notebook-v1';
   const confirmed={};
   let saving=false;
@@ -28,24 +29,27 @@
   const noteSymptoms=note=>note.symptoms||[];
   const all=()=>{const originals=records.map(n=>({...n,...state.overrides[n.id]}));return originals.concat(Object.values(state.overrides).filter(n=>!records.some(r=>r.id===n.id)));};
   const current=()=>all().find(n=>n.id===state.id)||all()[0];
-  const bookName=id=>books.find(b=>b.id===id)?.name||books[0].name;
+  const bookObj=id=>books.find(b=>b.id===id)||books[0];
+  const bookName=id=>bookObj(id).name;
   const platformNames=note=>(note.platforms||[]).map(platform=>({linux:'Linux',windows:'Windows',macos:'macOS'}[platform]||platform)).join(' · ');
   const titleOrder=new Intl.Collator('uk');
-  const status=text=>{$('#nb-status').textContent=text;};
+  const status=text=>{const el=$('#nb-status');if(el)el.textContent=text;};
   const login=$('#nb-login');
+  const newBtn=$('#nb-new');
+  const sectionNewBtn=$('#nb-section-new');
   const editorSession=fetch('/api/editor?action=session',{cache:'no-store'})
     .then(response=>response.ok,()=>false);
   editorSession.then(allowed=>{
-    login.hidden=allowed;
-    $('#nb-new').hidden=!allowed;
+    if(login)login.hidden=allowed;
+    if(newBtn)newBtn.hidden=!allowed;
+    if(sectionNewBtn)sectionNewBtn.hidden=!allowed;
   });
   async function requireEditor(action){
     if(await editorSession)action();
     else{
       if($('#nb-read-view').open) { $('#nb-read-view').close(); showHome(); }
-      login.hidden=false;
+      if(login){login.hidden=false;login.focus();}
       status('Для редагування увійдіть через GitHub.');
-      login.focus();
     }
   }
   function remember(){
@@ -82,7 +86,7 @@
     });
     const result=await response.json();
     if(!response.ok){
-      if(response.status===401)login.hidden=false;
+      if(response.status===401&&login)login.hidden=false;
       throw new Error(result.error||'Не вдалося зберегти нотатку.');
     }
     if(!result.note?.revision)throw new Error('GitHub не підтвердив збереження нотатки.');
@@ -97,11 +101,11 @@
     result=result.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1 ↗</a>');
     return result.replace(/\u0001(\d+)\u0001/g,(_,i)=>slots[Number(i)]);
   }
-  function copyButton(command,title=''){
-    return `<button class="nb-copy" type="button" data-copy="${esc(command)}"><span>Копіювати</span>${title?`<span class="nb-sr"> команду з нотатки «${esc(title)}»</span>`:''}</button>`;
+  function copyButton(command,title='',labelText='Копіювати'){
+    return `<button class="nb-copy" type="button" data-copy="${esc(command)}"><span>${esc(labelText)}</span>${title?`<span class="nb-sr"> команду з нотатки «${esc(title)}»</span>`:''}</button>`;
   }
   function codeBlock(command,lang=''){
-    return `<div class="nb-command-block" data-copy-source><div class="nb-command-top"><span>${esc(lang||'Команда / клавіші')}</span>${copyButton(command)}</div><pre><code>${esc(command)}</code></pre></div>`;
+    return `<div class="nb-command-block" data-copy-source><div class="nb-command-top"><span>${esc(lang||'Основна команда')}</span>${copyButton(command)}</div><pre><code>${esc(command)}</code></pre></div>`;
   }
   function markdown(text){
     const lines=text.split('\n');let html='',paragraph=[],quote=[],list=[],code=null,lang='';
@@ -139,23 +143,26 @@
       const id=name==='edit'?'editor':name;
       $(`#nb-${id}-view`).hidden=name!==root.dataset.view;
     }
-    if(next==='quick')$('#nb-quick').setAttribute('aria-current','page');
-    else $('#nb-quick').removeAttribute('aria-current');
-    if(next==='catalog'||(next==='search'&&searchOrigin==='catalog'))$('#nb-catalog').setAttribute('aria-current','page');
-    else $('#nb-catalog').removeAttribute('aria-current');
+    if(next==='home')$('#nb-home-nav-btn')?.setAttribute('aria-current','page');
+    else $('#nb-home-nav-btn')?.removeAttribute('aria-current');
+    if(next==='quick')$('#nb-quick')?.setAttribute('aria-current','page');
+    else $('#nb-quick')?.removeAttribute('aria-current');
+    if(next==='catalog'||(next==='search'&&searchOrigin==='catalog'))$('#nb-catalog')?.setAttribute('aria-current','page');
+    else $('#nb-catalog')?.removeAttribute('aria-current');
     for(const button of $('#nb-books').children){
-      if(next==='read'&&button.dataset.book===state.book)button.setAttribute('aria-current','page');
+      if(selectedBook&&button.dataset.book===selectedBook&&root.dataset.view==='search')button.setAttribute('aria-current','page');
       else button.removeAttribute('aria-current');
     }
   }
   function renderNav(){
-    $('#nb-books').innerHTML=books.map(book=>`<button type="button" class="nb-book" data-book="${book.id}" ${state.book===book.id?'aria-current="page"':''}><span>${book.name}</span></button>`).join('');
-    $('#nb-source-count').textContent=`${records.length} опублікованих нотаток`;
+    const list=all();
+    $('#nb-books').innerHTML=books.map(book=>`<button type="button" class="nb-book" data-book="${book.id}" ${selectedBook===book.id?'aria-current="page"':''}><span>${book.name}</span><span class="nb-book-count">${list.filter(n=>n.book===book.id).length}</span></button>`).join('');
+    $('#nb-source-count').textContent=`${list.length} опублікованих нотаток`;
   }
   function renderPage(query=''){
     const note=current();state.book=note.book;renderNav();
     $('#nb-back-results').hidden=!returnToResults;
-    $('#nb-back-results').textContent=returnToResults?.query?'← До результатів':'← До каталогу';
+    $('#nb-back-results').textContent=returnToResults?.query?'← До результатів':'← До розділу';
     $('#nb-book-name').textContent=bookName(note.book);
     $('#nb-tool-name').textContent=note.originTitle||'Власна нотатка';
     const pages=all().filter(n=>n.book===note.book), groups=new Map();
@@ -164,7 +171,7 @@
     for(const [label,notes] of groups){const group=document.createElement('optgroup');group.label=label;for(const p of notes)group.append(new Option(p.title,p.id));select.append(group);}
     select.value=note.id;
     $('#nb-platform').textContent=platformNames(note)||'Власна нотатка';
-    $('#nb-origin-label').textContent=state.overrides[note.id]?'Збережено в GitHub':'З вашого каталогу';
+    $('#nb-origin-label').textContent=state.overrides[note.id]?'Збережено в GitHub':'З каталогу OpsCards';
     $('#nb-title').textContent=note.title;
     $('#nb-favorite').setAttribute('aria-pressed',String(state.favorites.includes(note.id)));
     $('#nb-command-zone').innerHTML=note.command?codeBlock(note.command,note.lang):'';
@@ -204,6 +211,7 @@
     $('#nb-query').value='';
     activeQuery='';
     renderQuick();
+    closeMenu();
   }));
   $('#nb-quick-view').addEventListener('click',event=>{
     const button=event.target.closest('[data-quick-note]');
@@ -291,10 +299,13 @@
         .filter(result=>result.commandRank||result.score)
         .sort((a,b)=>b.commandRank-a.commandRank||b.score-a.score):
       notes.sort((a,b)=>titleOrder.compare(a.title,b.title)).map(note=>({note}));
-    $('#nb-results-heading').textContent=query?'Результати пошуку':selectedBook?bookName(selectedBook):'Каталог команд';
-    $('#nb-clear-search').textContent=query?'Очистити пошук':'На головну';
-    const catalogCount=onlyFavorites?'Обраних нотаток':'Нотаток у каталозі';
-    $('#nb-result-count').textContent=query?`Знайдено: ${matches.length} · «${query}»`:`${catalogCount}: ${matches.length}`;
+    const heading=query?'Результати пошуку':selectedBook?bookName(selectedBook):'Каталог команд';
+    $('#nb-results-heading').textContent=heading;
+    $('#nb-search-crumb-label').textContent=heading;
+    $('#nb-results-subtitle').textContent=query?`Пошук за запитом «${query}» по командах, описах та симптомах.`:selectedBook?bookObj(selectedBook).desc:'Усі перевірені команди, діагностика та пояснення в одному каталозі.';
+    $('#nb-clear-search').textContent=query?'Очистити пошук':'← Усі розділи';
+    const catalogCount=onlyFavorites?'ОБРАНИХ НОТАТОК':'РОБОЧИЙ РОЗДІЛ';
+    $('#nb-result-count').textContent=query?`ЗНАЙДЕНО: ${matches.length} · «${query}»`:`${catalogCount} · ${matches.length} НОТАТОК`;
     $('#nb-search-keys').hidden=!matches.length;
     let emptyMessage=platform?'Збігів для цієї платформи немає. Виберіть «Усі» або змініть запит.':'Спробуйте назву інструмента або коротшу фразу.';
     if(onlyFavorites){
@@ -311,39 +322,39 @@
       const offset=Math.max(0,matchAt-55);
       const nextSpace=plain.indexOf(' ',offset);
       const start=offset&&nextSpace>=offset&&nextSpace<matchAt?nextSpace+1:offset;
-      const end=Math.min(plain.length,start+210);
+      const end=Math.min(plain.length,start+170);
       const lastSpace=end<plain.length?plain.lastIndexOf(' ',end):end;
       const stop=lastSpace>start?lastSpace:end;
       const excerpt=(start?'…':'')+plain.slice(start,stop)+(plain.length>stop?'…':'');
       const command=note.command||'';
       const hasCommand=Boolean(command.trim());
-      const commandPreview=command.length>240?`${command.slice(0,240)}…`:command;
+      const commandPreview=command.length>180?`${command.slice(0,180)}…`:command;
       const platforms=platformNames(note);
       const actions=`<div class="nb-result-actions">
         ${hasCommand?copyButton(command,note.title):''}
-        <button class="nb-secondary nb-favorite" type="button" data-favorite="${esc(note.id)}" aria-pressed="${state.favorites.includes(note.id)}">
+        <button class="nb-favorite" type="button" data-favorite="${esc(note.id)}" aria-pressed="${state.favorites.includes(note.id)}">
           В обране<span class="nb-sr"> «${esc(note.title)}»</span>
         </button>
       </div>`;
-      return `<div class="nb-result-row">
+      return `<article class="nb-result-row">
         <button class="nb-result" type="button" data-note="${esc(note.id)}">
-          <span class="nb-result-title"><span>${esc(note.title)}</span></span>
           <span class="nb-result-context">
-            ${platforms?`<span class="nb-result-platforms">${esc(platforms)}</span>`:''}
-            <span>${bookName(note.book)} / ${esc(note.originTitle||'Власна нотатка')}</span>
+            ${platforms?`<span class="nb-result-platforms">${esc(platforms)}</span>`:`<span class="nb-result-platforms">${esc(bookObj(note.book).badge)}</span>`}
+            <span>${esc(note.originTitle||bookName(note.book))}</span>
           </span>
+          <span class="nb-result-title"><span>${esc(note.title)}</span></span>
         </button>
         ${symptom?`<p class="nb-result-symptom">Схожий симптом — ${esc(symptom)}</p>`:''}
         ${impact?`<span class="nb-result-impact">${esc(impact)}</span>`:''}
-        ${hasCommand?`<div class="nb-result-command" data-copy-source><pre><code>${esc(commandPreview)}</code></pre>${actions}</div>`:actions}
         ${excerpt?`<p class="nb-result-excerpt">${esc(excerpt)}</p>`:''}
-      </div>`;
+        ${hasCommand?`<div class="nb-result-command" data-copy-source><pre><code>${esc(commandPreview)}</code></pre>${actions}</div>`:actions}
+      </article>`;
     }).join(''):`<p>${emptyMessage}</p>`;
     $('#nb-symptom-action').hidden=!query||matches.length>0||!notes.length;
     setSymptomPickerOpen(false);
     const remaining=matches.length-limit;
     $('#nb-more-results').hidden=remaining<=0;
-    $('#nb-more-results').textContent=`Показати ще (${Math.min(16,Math.max(0,remaining))})`;
+    $('#nb-more-results').textContent=`Показати ще (${Math.min(18,Math.max(0,remaining))})`;
     markText($('#nb-results'),query);
     switchView(query?'search':'catalog');
   }
@@ -446,14 +457,15 @@
     $('#nb-query').value='';
     selectedBook='';
     $('#nb-platform-filter input').checked=true;
-    limit=8;
+    limit=9;
     renderResults('');
+    closeMenu();
   }));
   $('#nb-search-filters').addEventListener('change',()=>{
-    limit=8;
+    limit=9;
     renderResults(activeQuery);
   });
-  $('#nb-query').addEventListener('input',()=>{limit=8;if(view==='home')selectedBook='';if(view==='edit')safeLeave(search);else search();});
+  $('#nb-query').addEventListener('input',()=>{limit=9;if(view==='home')selectedBook='';if(view==='edit')safeLeave(search);else search();});
   $('#nb-query').addEventListener('keydown',event=>{
     if(event.key!=='ArrowDown'||event.isComposing||root.dataset.view!=='search')return;
     const first=$('#nb-results [data-note]');
@@ -510,26 +522,33 @@
   $('#nb-clear-search').addEventListener('click',()=>{
     if(view==='catalog'){showHome();return;}
     $('#nb-query').value='';
-    limit=8;
+    limit=9;
     search();
     $('#nb-query').focus();
   });
-  $('#nb-more-results').addEventListener('click',()=>{limit+=16;search();});
+  $('#nb-more-results').addEventListener('click',()=>{limit+=18;search();});
   const form=$('#nb-editor');
   for(const book of books)$('#nb-edit-book').add(new Option(book.name,book.id));
+  function syncPreview(){
+    $('#nb-preview-book').textContent=bookObj(form.elements.namedItem('book').value).badge;
+    $('#nb-preview-title').textContent=form.elements.namedItem('title').value.trim()||'Назва нотатки';
+    $('#nb-preview-desc').textContent=form.elements.namedItem('description').value.trim().slice(0,180)||'Короткий опис і контекст команди з’явиться тут.';
+    $('#nb-preview-cmd').textContent=form.elements.namedItem('command').value.trim()||'sudo systemctl status';
+  }
   function edit(isNew=false){
-    editingId=isNew?null:current().id;const note=isNew?{title:'',book:state.book,command:'',description:'',sources:[]}:current();
+    editingId=isNew?null:current().id;const note=isNew?{title:'',book:selectedBook||state.book,command:'',description:'',sources:[]}:current();
     for(const field of ['title','book','command','description'])form.elements.namedItem(field).value=note[field]||'';
     for(const checkbox of form.querySelectorAll('[name=platform]'))checkbox.checked=Boolean(note.platforms?.includes(checkbox.value));
     form.elements.namedItem('symptoms').value=noteSymptoms(note).join('\n');
     form.elements.namedItem('source').value=note.sources?.[0]?.url||'';
     $('#nb-editor-context').textContent=bookName(note.book);$('#nb-editor-heading').textContent=isNew?'Нова нотатка':'Редагувати нотатку';
-    $('#nb-form-error').textContent='';dirty=false;switchView('edit');form.elements.namedItem('title').focus();
+    $('#nb-form-error').textContent='';dirty=false;syncPreview();switchView('edit');form.elements.namedItem('title').focus();
   }
   $('#nb-edit').addEventListener('click',()=>requireEditor(()=>edit()));
-  $('#nb-new').addEventListener('click',()=>requireEditor(()=>safeLeave(()=>{$('#nb-query').value='';edit(true);})));
-  $('#nb-cancel').addEventListener('click',()=>safeLeave(()=>{dirty=false;renderPage();}));
-  form.addEventListener('input',()=>{dirty=true;status('Є незбережені зміни.');});
+  newBtn?.addEventListener('click',()=>requireEditor(()=>safeLeave(()=>{$('#nb-query').value='';edit(true);})));
+  sectionNewBtn?.addEventListener('click',()=>requireEditor(()=>safeLeave(()=>{$('#nb-query').value='';edit(true);})));
+  $('#nb-cancel').addEventListener('click',()=>safeLeave(()=>{dirty=false;showHome();}));
+  form.addEventListener('input',()=>{dirty=true;syncPreview();status('Є незбережені зміни.');});
   async function saveNote(event){
     event.preventDefault();if(saving||!form.reportValidity())return;
     const fields=new FormData(form);
@@ -572,7 +591,6 @@
       await navigator.clipboard.writeText(command);
       copied=true;
     }catch{
-      // The preview iframe can block the Clipboard API even during a click.
       if(!button.isConnected)return;
       const field=document.createElement('textarea');
       field.className='nb-sr';
@@ -585,11 +603,14 @@
       button.focus({preventScroll:true});
     }
     if(copied){
+      const prev=label.textContent;
       label.textContent='Скопійовано';
       status('Команду скопійовано.');
+      setTimeout(()=>{if(label.isConnected)label.textContent=prev;},1500);
       return;
     }
-    const code=button.closest('[data-copy-source]').querySelector('code');
+    const code=button.closest('[data-copy-source]')?.querySelector('code');
+    if(!code)return;
     if(code.textContent!==command)code.textContent=command;
     code.closest('.nb-quick-command')?.classList.add('nb-copy-expanded');
     const range=document.createRange();
@@ -600,28 +621,133 @@
     label.textContent='Текст виділено';
     status('Натисніть Ctrl+C або ⌘C для копіювання.');
   });
-  root.addEventListener('keydown',event=>{if(event.key==='/'&&!event.target.closest('input,textarea,select')){event.preventDefault();$('#nb-query').focus();}if(event.key==='Escape'&&event.target===$('#nb-query')){$('#nb-query').value='';search();}});
-  function renderHome(){
-    const descriptions={workstations:'Windows, принтери та робочі місця',servers:'Linux, Docker та системні служби',network:'DNS, SSH, мережі та доступ',files:'Файли, права та перенесення',deploy:'Git, розгортання та відновлення'};
-    $('#nb-hero-count').textContent=all().length;
-    $('#nb-home-books').innerHTML=books.map(book=>`<button type="button" class="nb-home-card" data-home-book="${book.id}"><span class="nb-card-label">РОБОЧИЙ РОЗДІЛ · ${all().filter(n=>n.book===book.id).length} НОТАТОК</span><strong>${esc(book.name)}</strong><span>${descriptions[book.id]}</span><span class="nb-card-action">Переглянути розділ</span></button>`).join('');
-    $('#nb-home-recent').innerHTML=state.recent.map(id=>all().find(n=>n.id===id)).filter(Boolean).slice(0,3).map(note=>`<button type="button" class="nb-recent-card" data-home-note="${esc(note.id)}"><span class="nb-card-label">${esc(bookName(note.book))}</span><strong>${esc(note.title)}</strong><span>${esc(note.originTitle||'Власна нотатка')}</span></button>`).join('');
+  function syncIncidentUI(){
+    root.dataset.incident=incidentMode?'true':'false';
+    for(const btn of root.querySelectorAll('.nb-incident-toggle')){
+      btn.setAttribute('aria-pressed',String(incidentMode));
+    }
   }
-  function showHome(){ selectedBook=''; $('#nb-query').value=''; renderHome(); switchView('home'); }
-  function openBook(id){selectedBook=id; $('#nb-query').value=''; $('#nb-platform-filter input').checked=true; $('#nb-only-favorites').checked=false; limit=8; renderResults(''); closeMenu();}
-  function closeMenu(){ $('#nb-sidebar').hidden=true; document.querySelector('.menu-toggle').setAttribute('aria-expanded','false'); }
-  document.querySelector('.menu-toggle').addEventListener('click',()=>{const menu=$('#nb-sidebar');menu.hidden=!menu.hidden;document.querySelector('.menu-toggle').setAttribute('aria-expanded',String(!menu.hidden));if(!menu.hidden)$('#nb-menu-filter').focus();});
+  for(const btn of root.querySelectorAll('.nb-incident-toggle')){
+    btn.addEventListener('click',()=>{
+      incidentMode=!incidentMode;
+      syncIncidentUI();
+      status(incidentMode?'Увімкнено режим інциденту (компактний вигляд).':'Режим інциденту вимкнено.');
+    });
+  }
+  const arrowSvg='<svg class="nb-arrow-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"></path></svg>';
+  function renderHome(){
+    const list=all();
+    $('#nb-hero-count').textContent=list.length;
+    const grid=$('#nb-home-books');
+    for(const existing of [...grid.querySelectorAll('.nb-bento-tile')])existing.remove();
+    const tilesHtml=books.map(book=>{
+      const count=list.filter(n=>n.book===book.id).length;
+      const cls=['nb-bento-tile',book.wide?'nb-bento-tile--wide':'',book.compact?'nb-bento-tile--compact':''].filter(Boolean).join(' ');
+      return `<button type="button" class="${cls}" data-home-book="${book.id}">
+        <div class="nb-bento-tile-head">
+          <div class="nb-tile-meta">
+            <span class="nb-tile-count">${count} НОТАТОК</span>
+            ${book.pill?`<span class="nb-tile-tag-pill">${book.pill}</span>`:''}
+          </div>
+          ${arrowSvg}
+        </div>
+        <div class="nb-tile-body">
+          <h2>${esc(book.short)}</h2>
+          <p>${esc(book.caption)}</p>
+        </div>
+      </button>`;
+    }).join('')+`
+      <a class="nb-bento-tile nb-bento-tile--compact" href="/sheet">
+        <div class="nb-bento-tile-head">
+          <span class="nb-tile-count nb-tile-count--muted">ШВИДКИЙ СТАРТ</span>
+          ${arrowSvg}
+        </div>
+        <div class="nb-tile-body">
+          <h2>ШПАРГАЛКА</h2>
+          <p>ЧАСТІ КОМАНДИ ТА ЧЕК-ЛИСТИ</p>
+        </div>
+      </a>
+      <a class="nb-bento-tile nb-bento-tile--compact" href="/about">
+        <div class="nb-bento-tile-head">
+          <span class="nb-tile-count nb-tile-count--muted">БЛОКНОТ</span>
+          ${arrowSvg}
+        </div>
+        <div class="nb-tile-body">
+          <h2>ПРИНЦИПИ</h2>
+          <p>СТАНДАРТИ ЯКОСТІ ТА ОФОРМЛЕННЯ</p>
+        </div>
+      </a>`;
+    grid.insertAdjacentHTML('beforeend',tilesHtml);
+
+    const pinnedCandidates=[
+      ...state.favorites.map(id=>list.find(n=>n.id===id)).filter(n=>n?.command?.trim()),
+      ...list.filter(n=>n.command?.trim()&&!state.favorites.includes(n.id))
+    ].slice(0,3);
+    $('#nb-pinned-list').innerHTML=pinnedCandidates.map(note=>{
+      const [firstLine]=note.command.trim().split('\n',1);
+      return `<div class="nb-pinned-item" data-copy-source>
+        <div class="nb-pinned-copy-meta">
+          <span class="nb-pinned-label">${esc(note.title)}</span>
+          <code>${esc(firstLine)}</code>
+        </div>
+        ${copyButton(note.command,note.title,'Копія')}
+      </div>`;
+    }).join('');
+
+    const recentNotes=state.recent.map(id=>list.find(n=>n.id===id)).filter(Boolean);
+    const seen=new Set(recentNotes.map(n=>n.id));
+    const padded=[...recentNotes];
+    for(const book of books){
+      if(padded.length>=8)break;
+      const pick=list.find(n=>n.book===book.id&&n.command?.trim()&&!seen.has(n.id));
+      if(pick){seen.add(pick.id);padded.push(pick);}
+    }
+    for(const n of list){
+      if(padded.length>=8)break;
+      if(!seen.has(n.id)&&n.command?.trim()){seen.add(n.id);padded.push(n);}
+    }
+    $('#nb-home-recent').innerHTML=padded.slice(0,8).map(note=>{
+      const b=bookObj(note.book);
+      const plain=(note.description||'').replace(/[`#>*]/g,'').replace(/\s+/g,' ').trim();
+      const excerpt=plain.length>125?`${plain.slice(0,125)}…`:plain;
+      const cmd=(note.command||'').trim().split('\n',1)[0]||'';
+      const plat=platformNames(note);
+      return `<button type="button" class="nb-recent-card" data-home-note="${esc(note.id)}">
+        <div class="nb-recent-card-top">
+          <div class="nb-recent-card-head">
+            <span class="nb-cat-badge ${b.tone}">${esc(b.badge)}</span>
+            ${plat?`<span class="nb-recent-platform">${esc(plat)}</span>`:''}
+          </div>
+          <strong>${esc(note.title)}</strong>
+          ${excerpt?`<span class="nb-recent-excerpt">${esc(excerpt)}</span>`:''}
+        </div>
+        ${cmd?`<code class="nb-recent-cmd">${esc(cmd)}</code>`:''}
+      </button>`;
+    }).join('');
+  }
+  function showHome(){ selectedBook=''; $('#nb-query').value=''; renderHome(); renderNav(); switchView('home'); }
+  function openBook(id){selectedBook=id; $('#nb-query').value=''; $('#nb-platform-filter input').checked=true; $('#nb-only-favorites').checked=false; limit=9; renderNav(); renderResults(''); closeMenu();}
+  function closeMenu(){ $('#nb-sidebar').hidden=true; document.querySelector('.menu-toggle')?.setAttribute('aria-expanded','false'); }
+  document.querySelector('.menu-toggle')?.addEventListener('click',()=>{const menu=$('#nb-sidebar');menu.hidden=!menu.hidden;document.querySelector('.menu-toggle')?.setAttribute('aria-expanded',String(!menu.hidden));if(!menu.hidden)$('#nb-menu-filter').focus();});
   $('#nb-menu-close').addEventListener('click',closeMenu);
+  $('#nb-home-nav-btn')?.addEventListener('click',()=>safeLeave(()=>{showHome();closeMenu();}));
+  $('#nb-search-home-crumb')?.addEventListener('click',()=>safeLeave(showHome));
+  $('#nb-quick-home-crumb')?.addEventListener('click',()=>safeLeave(showHome));
+  $('#nb-quick-back')?.addEventListener('click',()=>safeLeave(showHome));
   $('#nb-menu-filter').addEventListener('input',event=>{for(const button of $('#nb-books').children)button.hidden=!norm(button.textContent).includes(norm(event.target.value));});
   $('#nb-home-books').addEventListener('click',event=>{const button=event.target.closest('[data-home-book]');if(button)openBook(button.dataset.homeBook);});
   $('#nb-home-recent').addEventListener('click',event=>{const button=event.target.closest('[data-home-note]');if(button)openNote(button.dataset.homeNote);});
   $('#nb-hero-catalog').addEventListener('click',()=>$('#nb-catalog').click());
   $('#nb-home-quick').addEventListener('click',()=>$('#nb-quick').click());
-  $('#nb-catalog').addEventListener('click',closeMenu); $('#nb-quick').addEventListener('click',closeMenu);
   function closeNote(){if(returnToResults){$('#nb-back-results').click();return;} if(modalOrigin==='quick'){renderQuick();return;} showHome();}
   $('#nb-modal-close').addEventListener('click',closeNote);
   $('#nb-read-view').addEventListener('cancel',event=>{event.preventDefault();closeNote();});
   $('#nb-read-view').addEventListener('click',event=>{if(event.target===$('#nb-read-view'))closeNote();});
-  document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();$('#nb-query').focus();}if(event.key==='Escape'&&!$('#nb-sidebar').hidden)closeMenu();});
-  restore(); renderNav(); showHome();
+  document.addEventListener('keydown',event=>{
+    if(event.key==='/'&&!event.target.closest('input,textarea,select')){event.preventDefault();$('#nb-query')?.focus();}
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();$('#nb-query')?.focus();}
+    if(event.key==='Escape'&&event.target===$('#nb-query')){$('#nb-query').value='';search();}
+    if(event.key==='Escape'&&!$('#nb-sidebar').hidden)closeMenu();
+  });
+  restore(); syncIncidentUI(); renderNav(); showHome();
 })();

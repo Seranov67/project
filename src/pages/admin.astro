@@ -2,62 +2,182 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 <BaseLayout title="Редактор карток" noindex>
-  <main class="shell editor-page" id="main-content">
-    <div class="editor-heading"><div><p class="sheet-eyebrow">Робоча шпаргалка</p><h1>Редактор записів</h1><p>Назва, команда та пояснення — решта за потреби.</p></div><button class="editor-button editor-button-secondary" type="button" id="editor-logout" hidden>Вийти</button></div>
+  <main class="bento-shell editor-page" id="main-content">
+    <nav class="bento-breadcrumb" aria-label="Навігаційний шлях">
+      <div class="bento-breadcrumb-trail">
+        <a href="/">Головна</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Редактор карток</span>
+      </div>
+      <div class="editor-top-actions">
+        <button class="pill-btn pill-btn-surface" type="button" id="editor-logout" hidden>Вийти</button>
+        <a class="pill-btn pill-btn-surface" href="/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
+          <span>До блокнота</span>
+        </a>
+      </div>
+    </nav>
+
     <p class="editor-message" id="editor-message" role="status" aria-live="polite">Перевіряємо вхід…</p>
-    <section id="editor-login" hidden><p>Для збереження увійдіть через GitHub. Доступ має лише власник довідника.</p><a class="editor-button" href="/api/editor?action=login">Увійти через GitHub</a></section>
+
+    <section id="editor-login" class="auth-bento-wrap" hidden>
+      <div class="auth-bento-card">
+        <header class="auth-bento-head">
+          <span class="bento-pill"><span class="bento-pill-dot" aria-hidden="true"></span><span>ДОСТУП РЕДАКТОРА</span></span>
+          <h1>Увійти для редагування</h1>
+          <p>Авторизуйтеся через GitHub, щоб створювати та оновлювати картки бази знань. Усі зміни зберігаються як коміти у репозиторії. Доступ має лише власник довідника.</p>
+        </header>
+        <div class="auth-bento-actions">
+          <a class="pill-btn pill-btn-ink auth-btn-full" href="/api/editor?action=login">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+            <span>Увійти через GitHub</span>
+          </a>
+          <a class="pill-btn pill-btn-surface auth-btn-full" href="/">Продовжити в режимі читання</a>
+        </div>
+        <footer class="auth-bento-foot">
+          <span>OAuth · Vercel API</span>
+          <a href="/about">ЯК ЦЕ ПРАЦЮЄ ↗</a>
+        </footer>
+      </div>
+    </section>
+
     <section id="editor-app" hidden>
       <div class="editor-layout">
-        <aside class="editor-sidebar"><button class="editor-button" type="button" id="editor-new">+ Нова картка</button><label for="editor-select">Мої записи</label><select id="editor-select"><option value="">Оберіть картку</option></select><a href="/">← До шпаргалки</a></aside>
-        <div>
-          <div class="editor-draft" id="editor-draft" hidden><span>Є незбережена чернетка цієї картки.</span><button type="button" class="editor-button editor-button-secondary" id="editor-restore">Відновити</button><button type="button" class="editor-button editor-button-secondary" id="editor-discard">Видалити чернетку</button></div>
-          <form id="editor-form" class="editor-form" hidden>
-            <h2 id="editor-form-title">Нова картка</h2>
-            <label>Назва<input name="title" required maxlength="200" placeholder="Наприклад: Перезапустити DNS" /></label>
-            <label>Команда або клавіші<textarea name="quickCmd" rows="2" maxlength="2000" placeholder="sudo systemctl restart systemd-resolved"></textarea></label>
-            <label>Що робить<textarea name="description" required maxlength="1000" rows="2" placeholder="Коротке пояснення своїми словами"></textarea></label>
-            <div class="editor-row"><label>Тема<select name="category" required><option value="linux">Файли та диски</option><option value="services">Служби та журнали</option><option value="windows">Windows та застосунки</option><option value="containers">Контейнери</option><option value="network">Мережа та доступ</option><option value="git">Git</option><option value="operations">Робочі інструменти</option></select></label><fieldset><legend>Платформа</legend><label><input type="checkbox" name="platform" value="linux" /> Linux</label><label><input type="checkbox" name="platform" value="windows" /> Windows</label><label><input type="checkbox" name="platform" value="macos" /> macOS</label></fieldset></div>
-            <details class="editor-advanced"><summary>Додаткові налаштування та інструкція</summary><label>Адреса картки<input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="80" placeholder="restart-dns" /><small>Створюється з назви. Для наявного запису адреса залишається постійною.</small></label><label>Теги<input name="tags" placeholder="dns, resolved" /><small>Через кому. Тег shortcuts додає запис до аркуша «Клавіші».</small></label><label>Додаткові кроки й пояснення<textarea name="body" rows="12" maxlength="50000" placeholder="Необов’язково. Текст у форматі Markdown."></textarea></label></details>
-            <div class="editor-save-row"><button class="editor-button" type="submit" id="editor-save">Зберегти картку</button><span class="editor-help" id="editor-dirty">Зміни зберігаються через GitHub.</span></div>
+        <aside class="editor-sidebar bento-card">
+          <span class="bento-pill">РЕДАКТОР КАРТОК</span>
+          <button class="pill-btn pill-btn-primary editor-full" type="button" id="editor-new">+ Нова картка</button>
+          <label for="editor-select">Мої записи</label>
+          <select id="editor-select"><option value="">Оберіть картку</option></select>
+          <a class="editor-back-link" href="/sheet">← До шпаргалки CLI</a>
+        </aside>
+
+        <div class="editor-main-col">
+          <div class="editor-draft" id="editor-draft" hidden>
+            <span>Є незбережена чернетка цієї картки.</span>
+            <button type="button" class="pill-btn pill-btn-surface" id="editor-restore">Відновити</button>
+            <button type="button" class="pill-btn pill-btn-surface" id="editor-discard">Видалити чернетку</button>
+          </div>
+
+          <form id="editor-form" class="editor-form bento-card" hidden>
+            <header class="editor-form-head">
+              <div>
+                <span class="bento-pill">КАРТКА БАЗИ ЗНАНЬ</span>
+                <h2 id="editor-form-title">Нова картка</h2>
+              </div>
+            </header>
+
+            <label>Назва
+              <input name="title" required maxlength="200" placeholder="Наприклад: Перезапустити DNS" />
+            </label>
+
+            <label>Команда або клавіші
+              <textarea name="quickCmd" rows="2" maxlength="2000" placeholder="sudo systemctl restart systemd-resolved"></textarea>
+            </label>
+
+            <label>Що робить
+              <textarea name="description" required maxlength="1000" rows="3" placeholder="Коротке пояснення своїми словами"></textarea>
+            </label>
+
+            <div class="editor-row">
+              <label>Тема
+                <select name="category" required>
+                  <option value="linux">Файли та диски</option>
+                  <option value="services">Служби та журнали</option>
+                  <option value="windows">Windows та застосунки</option>
+                  <option value="containers">Контейнери</option>
+                  <option value="network">Мережа та доступ</option>
+                  <option value="git">Git</option>
+                  <option value="operations">Робочі інструменти</option>
+                </select>
+              </label>
+
+              <fieldset>
+                <legend>Платформа</legend>
+                <label><input type="checkbox" name="platform" value="linux" /> Linux</label>
+                <label><input type="checkbox" name="platform" value="windows" /> Windows</label>
+                <label><input type="checkbox" name="platform" value="macos" /> macOS</label>
+              </fieldset>
+            </div>
+
+            <details class="editor-advanced">
+              <summary>Додаткові налаштування та інструкція</summary>
+              <label>Адреса картки
+                <input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="80" placeholder="restart-dns" />
+                <small>Створюється з назви. Для наявного запису адреса залишається постійною.</small>
+              </label>
+              <label>Теги
+                <input name="tags" placeholder="dns, resolved" />
+                <small>Через кому. Тег shortcuts додає запис до аркуша «Клавіші».</small>
+              </label>
+              <label>Додаткові кроки й пояснення
+                <textarea name="body" rows="12" maxlength="50000" placeholder="Необов’язково. Текст у форматі Markdown."></textarea>
+              </label>
+            </details>
+
+            <div class="editor-save-row">
+              <button class="pill-btn pill-btn-primary" type="submit" id="editor-save">Зберегти картку</button>
+              <span class="editor-help" id="editor-dirty">Зміни зберігаються через GitHub.</span>
+            </div>
             <p class="editor-help">Картки публічні. Незбережена чернетка залишається в цій вкладці браузера.</p>
           </form>
-          <div class="editor-publication" id="editor-publication" hidden><p id="editor-publication-message" aria-live="polite"></p><button class="editor-button editor-button-secondary" type="button" id="editor-check-publication">Перевірити публікацію</button><a id="editor-published-link" href="/" hidden>Відкрити картку →</a></div>
+
+          <div class="editor-publication bento-card" id="editor-publication" hidden>
+            <p id="editor-publication-message" aria-live="polite"></p>
+            <div class="editor-save-row">
+              <button class="pill-btn pill-btn-surface" type="button" id="editor-check-publication">Перевірити публікацію</button>
+              <a class="pill-btn pill-btn-primary" id="editor-published-link" href="/" hidden>Відкрити картку →</a>
+            </div>
+          </div>
         </div>
       </div>
     </section>
   </main>
 </BaseLayout>
+
 <style>
-  .editor-page { max-width: 78rem; padding-block: 2rem 5rem; }
-  .editor-heading { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
-  h1 { margin: 0; font: 400 clamp(2rem,4vw,3rem)/1.15 Georgia,serif; letter-spacing: -.04em; }
-  .editor-heading p:last-child { color:var(--ink-soft); font-size:.85rem; }
-  .editor-message:empty { display:none; }
-  .editor-message { padding:.8rem 0; border-bottom:1px solid var(--line); }
-  .editor-layout { display:grid; grid-template-columns:16rem minmax(0,1fr); gap:2.5rem; margin-top:1.5rem; }
-  .editor-sidebar,.editor-form { display:grid; align-content:start; gap:1rem; }
-  .editor-sidebar { font-size:.85rem; }
-  .editor-sidebar a { color:var(--ink-soft); }
-  .editor-form { max-width:50rem; }
-  .editor-sidebar label,.editor-form label { display:grid; gap:.35rem; font-size:.85rem; font-weight:600; }
-  .editor-form h2 { margin:0; font:400 1.6rem/1.2 Georgia,serif; }
-  input:not([type=checkbox]),textarea,select { width:100%; min-width:0; padding:.7rem; border:1px solid var(--line-strong); border-radius:var(--radius-sm); background:var(--surface); color:var(--ink); }
-  textarea { resize:vertical; }
-  textarea[name=quickCmd],textarea[name=body] { font: .85rem/1.6 var(--mono); }
-  small,.editor-help { font-size:.76rem; font-weight:400; color:var(--ink-soft); }
-  .editor-row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
-  fieldset { display:flex; gap:.8rem; flex-wrap:wrap; margin:0; border:1px solid var(--line); }
-  fieldset label { display:flex!important; align-items:center; gap:.3rem!important; }
-  .editor-button { display:inline-block; width:fit-content; padding:.65rem .9rem; border:1px solid var(--accent); background:var(--accent); color:var(--bg); font-size:.8rem; font-weight:650; text-decoration:none; cursor:pointer; }
-  .editor-button-secondary { background:transparent; color:var(--ink); border-color:var(--line-strong); }
-  .editor-button:disabled { opacity:.55; cursor:wait; }
-  .editor-advanced { border-block:1px solid var(--line); padding-block:.8rem; }
-  .editor-advanced>summary { color:var(--ink-soft); font-size:.82rem; cursor:pointer; }
-  .editor-advanced label { margin-top:1rem; }
-  .editor-save-row { display:flex; align-items:center; flex-wrap:wrap; gap:1rem; }
-  .editor-draft { display:flex; align-items:center; flex-wrap:wrap; gap:.7rem; padding:.85rem; margin-bottom:1rem; background:var(--accent-soft); font-size:.8rem; }
-  .editor-publication { padding-top:1rem; border-top:1px solid var(--line); margin-top:1.5rem; font-size:.85rem; }
-  .editor-publication .editor-button { margin-right:.7rem; }
-  @media(max-width:700px) { .editor-layout,.editor-row { grid-template-columns:1fr; gap:1.5rem; } input:not([type=checkbox]),textarea,select { font-size:1rem; } .editor-heading { flex-wrap:wrap; } }
+  .editor-page { padding-block: 24px 48px; display: flex; flex-direction: column; gap: 20px; }
+  .editor-top-actions { display: flex; align-items: center; gap: 8px; }
+  .editor-message:empty { display: none; }
+  .editor-message { margin: 0; padding: 10px 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); color: var(--ink-soft); font-size: 13px; }
+  .auth-bento-wrap { display: flex; justify-content: center; padding-block: 24px 32px; }
+  .auth-bento-card { width: min(448px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 32px; display: flex; flex-direction: column; gap: 24px; }
+  .auth-bento-head { display: flex; flex-direction: column; gap: 10px; }
+  .auth-bento-head h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); font-weight: 800; line-height: 1.15; letter-spacing: -0.7px; }
+  .auth-bento-head p { margin: 0; color: var(--ink-soft); font-size: 14px; line-height: 1.55; }
+  .auth-bento-actions { display: flex; flex-direction: column; gap: 10px; }
+  .auth-btn-full { width: 100%; padding-block: 11px; }
+  .auth-bento-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 16px; border-top: 1px solid var(--surface-low); font: 500 12px/16px var(--mono); color: var(--outline); }
+  .auth-bento-foot a { font: 600 11px/14px var(--sans); letter-spacing: 0.6px; color: var(--accent); text-transform: uppercase; }
+  .auth-bento-foot a:hover { text-decoration: underline; }
+  .editor-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .editor-sidebar, .editor-form { display: grid; align-content: start; gap: 16px; }
+  .editor-full { width: 100%; }
+  .editor-back-link { color: var(--outline); font: 600 13px/18px var(--sans); }
+  .editor-back-link:hover { color: var(--accent); }
+  .editor-main-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .editor-form-head { padding-bottom: 14px; border-bottom: 1px solid var(--surface-low); }
+  .editor-form-head h2 { margin: 8px 0 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
+  .editor-sidebar label, .editor-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink); }
+  input:not([type=checkbox]), textarea, select { width: 100%; min-width: 0; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--bg); color: var(--ink); font-weight: 400; }
+  input:not([type=checkbox]):focus, textarea:focus, select:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent); }
+  textarea { resize: vertical; }
+  textarea[name=quickCmd] { background: var(--code); color: var(--code-ink); border-color: var(--code); font: 500 13px/1.6 var(--mono); }
+  textarea[name=body] { font: 500 13px/1.6 var(--mono); }
+  small, .editor-help { font-size: 12px; font-weight: 400; color: var(--outline); margin: 0; }
+  .editor-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  fieldset { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 0; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius); }
+  legend { padding-inline: 4px; font-size: 13px; font-weight: 600; }
+  fieldset label { display: flex !important; align-items: center; gap: 6px !important; font-weight: 500 !important; }
+  .editor-advanced { border-block: 1px solid var(--line); padding-block: 12px; }
+  .editor-advanced > summary { color: var(--accent); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .editor-advanced label { margin-top: 14px; }
+  .editor-save-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .editor-draft { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 14px 16px; border-radius: var(--radius); background: var(--mint-wash); color: var(--ink); font-size: 13px; font-weight: 600; }
+  .editor-publication { display: flex; flex-direction: column; gap: 12px; }
+  .editor-publication p { margin: 0; font-size: 14px; }
+  @media (max-width: 820px) {
+    .editor-layout, .editor-row { grid-template-columns: 1fr; }
+    input:not([type=checkbox]), textarea, select { font-size: 16px; }
+  }
 </style>
 <script is:inline type="module" src="/editor.js"></script>

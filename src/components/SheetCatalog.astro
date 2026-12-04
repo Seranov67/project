@@ -3,28 +3,72 @@ import type { CollectionEntry } from 'astro:content';
 import SheetEntry from '@/components/SheetEntry.astro';
 import { categories } from '@/data/catalog';
 interface Props { entries: CollectionEntry<'cheatsheets'>[]; title?: string; description?: string; }
-const { entries, title = 'Робоча шпаргалка', description = 'Команди та пояснення для щоденної роботи.' } = Astro.props;
+const { entries, title = 'Шпаргалка CLI', description = 'Найчастіші команди для діагностики серверів, контейнерів, мережі та робочих станцій. Копіюйте в один клік або розгортайте повні кроки.' } = Astro.props;
 const labels: Record<string, string> = { linux: 'Файли та диски', services: 'Служби та журнали', containers: 'Контейнери', network: 'Мережа та доступ', git: 'Git', operations: 'Робочі інструменти', windows: 'Windows та застосунки' };
 const groups = categories.map((category) => ({ ...category, entries: entries.filter((entry) => entry.data.category === category.slug) })).filter((group) => group.entries.length);
 ---
-<main class="sheet-page shell" id="main-content" data-sheet>
-  <div class="sheet-title-row">
-    <div><p class="sheet-eyebrow">Особистий довідник</p><h1>{title}</h1><p class="sheet-intro">{description}</p></div>
-    <a class="sheet-add" href="/admin?new=1">+ Додати картку</a>
-  </div>
-  <div class="sheet-tools">
+<main class="sheet-page bento-shell" id="main-content" data-sheet>
+  <nav class="bento-breadcrumb" aria-label="Навігаційний шлях">
+    <div class="bento-breadcrumb-trail">
+      <a href="/">Головна</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Шпаргалка CLI</span>
+    </div>
+    <a class="pill-btn pill-btn-surface" href="/">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
+      <span>На головну</span>
+    </a>
+  </nav>
+
+  <section class="sheet-hero-bento">
+    <div class="sheet-hero-copy">
+      <span class="bento-pill"><span class="bento-pill-dot" aria-hidden="true"></span><span>ШВИДКИЙ ДОВІДНИК · 1 КЛІК ДО КОПІЮВАННЯ</span></span>
+      <h1>{title}</h1>
+      <p class="sheet-intro">{description}</p>
+    </div>
+    <div class="sheet-hero-actions">
+      <a class="pill-btn pill-btn-primary" href="/admin?new=1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        <span>Додати картку</span>
+      </a>
+    </div>
+  </section>
+
+  <div class="sheet-tools-bar">
     <nav class="sheet-tabs" aria-label="Аркуші шпаргалки">
       <button type="button" data-sheet-tab="all" aria-pressed="true">Усі</button>
       <button type="button" data-sheet-tab="linux" aria-pressed="false">Linux</button>
       <button type="button" data-sheet-tab="windows" aria-pressed="false">Windows</button>
       <button type="button" data-sheet-tab="shortcuts" aria-pressed="false">Клавіші</button>
     </nav>
-    <label class="sheet-search"><span class="sr-only">Знайти команду або пояснення</span><input type="search" data-sheet-search placeholder="Знайти команду або пояснення…" autocomplete="off" aria-controls="sheet-content" /><kbd>/</kbd></label>
+    <label class="sheet-search">
+      <span class="sr-only">Знайти команду або пояснення</span>
+      <input type="search" data-sheet-search placeholder="Фільтр команд: ss, docker, git, powershell…" autocomplete="off" aria-controls="sheet-content" />
+      <kbd>/</kbd>
+    </label>
   </div>
-  <div class="sheet-summary"><p data-sheet-count aria-live="polite">{entries.length} карток</p><button type="button" data-sheet-reset hidden>Скинути пошук і фільтр</button></div>
+
+  <div class="sheet-summary">
+    <p data-sheet-count aria-live="polite">{entries.length} карток</p>
+    <button type="button" data-sheet-reset hidden>Скинути пошук і фільтр</button>
+  </div>
+
   <div class="sheet-groups" id="sheet-content">
-    {groups.map((group) => <section class="sheet-group" data-sheet-group aria-labelledby={`group-${group.slug}`}><div class="sheet-group-heading"><h2 id={`group-${group.slug}`}>{labels[group.slug]}</h2><span data-group-count>{group.entries.length}</span></div>{group.entries.map((entry) => <SheetEntry entry={entry} />)}</section>)}
+    {groups.map((group) => (
+      <section class="sheet-group" data-sheet-group aria-labelledby={`group-${group.slug}`}>
+        <div class="sheet-group-heading">
+          <h2 id={`group-${group.slug}`}>{labels[group.slug]}</h2>
+          <span data-group-count>{group.entries.length}</span>
+        </div>
+        {group.entries.map((entry) => <SheetEntry entry={entry} />)}
+      </section>
+    ))}
   </div>
-  <div class="sheet-empty" data-sheet-empty hidden><h2>Нічого не знайдено</h2><p>Спробуйте назву інструмента, команду або коротшу фразу.</p><a href="/admin?new=1">Додати нову картку</a></div>
+
+  <div class="sheet-empty" data-sheet-empty hidden>
+    <h2>Нічого не знайдено</h2>
+    <p>Спробуйте назву інструмента, команду або коротшу фразу.</p>
+    <a class="pill-btn pill-btn-primary" href="/admin?new=1">Додати нову картку</a>
+  </div>
 </main>
 <script is:inline type="module" src="/sheet.js"></script>

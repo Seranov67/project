@@ -1,10 +1,76 @@
+---
+import { notebookRecords } from '@/lib/notebook.js';
+
+const records = await notebookRecords();
+const totalNotes = records.length;
+---
 <footer class="site-footer">
-  <div class="shell footer-inner">
-    <p>OpsCards · Команди та пояснення для щоденної роботи.</p>
-    <nav aria-label="Додаткова навігація">
-      <a href="/sheet">Шпаргалка</a>
-      <a href="/about">Принципи якості</a>
-      <a href="https://github.com/Seranov67/project">GitHub</a>
-    </nav>
+  <div class="bento-shell footer-stack">
+    <div class="footer-brand-hero">
+      <span class="footer-display-word">opscards</span>
+      <p>Команди та пояснення для щоденної роботи системного адміністратора.</p>
+      <div class="footer-cta-row">
+        <a class="pill-btn pill-btn-surface footer-pill" href="/sheet">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+          <span>ШПАРГАЛКА</span>
+        </a>
+        <a class="pill-btn pill-btn-surface footer-pill" href="https://github.com/Seranov67/project" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+          <span>GITHUB</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="footer-links-grid">
+      <div class="footer-col">
+        <h3>РОЗДІЛИ КАТАЛОГУ</h3>
+        <ul>
+          <li><a href="/category/windows">Комп’ютери користувачів</a></li>
+          <li><a href="/category/services">Сервери та служби</a></li>
+          <li><a href="/category/network">Мережа та доступ</a></li>
+          <li><a href="/category/linux">Файли та диски</a></li>
+          <li><a href="/category/git">Розгортання та Git</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>ІНСТРУМЕНТИ</h3>
+        <ul>
+          <li><a href="/">Бенто-каталог</a></li>
+          <li><a href="/sheet">Шпаргалка CLI</a></li>
+          <li><a href="/admin">Редактор карток</a></li>
+          <li><a href="/category/containers">Контейнери Docker</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>ЯКІСТЬ ТА СТАНДАРТИ</h3>
+        <ul>
+          <li><a href="/about">Принципи якості</a></li>
+          <li><a href="/sheet">Перевірені сценарії</a></li>
+          <li><a href="/about">Git — це редакція</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>ПРОЄКТ</h3>
+        <ul>
+          <li><a href="/about">Про OpsCards</a></li>
+          <li><a href="https://github.com/Seranov67/project" target="_blank" rel="noopener noreferrer">Репозиторій GitHub</a></li>
+          <li><a href="/admin">Увійти через GitHub</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <div class="footer-bottom-meta">
+        <span class="footer-copy">OPSCARDS © 2026</span>
+        <span class="footer-count">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="tabular-nums">{totalNotes} нотаток у базі</span>
+        </span>
+      </div>
+      <div class="footer-badge">Технічний блокнот системного адміністратора</div>
+    </div>
   </div>
 </footer>

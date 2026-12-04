@@ -97,32 +97,41 @@ export function validateNotebookNote(note, id) {
     symptoms, sources: sources.map(({ label, url }) => ({ label, url })), tags, platforms: note.platforms };
 }
 
-export async function notebookRecords() {
-  const symptoms = JSON.parse(await readFile(resolve('src/data/notebook-symptoms.json'), 'utf8'));
-  const files = (await readdir(cardsDir)).filter((file) => file.endsWith('.md'));
-  const cards = await Promise.all(files.map(async (file) => {
-    const raw = await readFile(resolve(cardsDir, file), 'utf8');
-    const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/);
-    if (!match) throw new Error('Некоректний заголовок картки: ' + file);
-    return { id: file.slice(0, -3), data: parse(match[1]), body: match[2] };
-  }));
-  cards.sort((a, b) => (a.data.order ?? 9999) - (b.data.order ?? 9999));
-  const notes = new Map();
-  for (const card of cards) {
-    for (const note of readCardNotes(card.id, card.data, card.body, symptoms)) {
-      if (notes.has(note.id)) throw new Error('Дублікат ідентифікатора нотатки: ' + note.id);
-      notes.set(note.id, note);
-    }
-  }
+let cachedRecordsPromise = null;
 
-  const edits = await readdir(editsDir).catch((error) => {
-    if (error.code === 'ENOENT') return [];
-    throw error;
+export async function notebookRecords() {
+  if (cachedRecordsPromise) return cachedRecordsPromise;
+  cachedRecordsPromise = (async () => {
+    const symptoms = JSON.parse(await readFile(resolve('src/data/notebook-symptoms.json'), 'utf8'));
+    const files = (await readdir(cardsDir)).filter((file) => file.endsWith('.md'));
+    const cards = await Promise.all(files.map(async (file) => {
+      const raw = await readFile(resolve(cardsDir, file), 'utf8');
+      const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/);
+      if (!match) throw new Error('Некоректний заголовок картки: ' + file);
+      return { id: file.slice(0, -3), data: parse(match[1]), body: match[2] };
+    }));
+    cards.sort((a, b) => (a.data.order ?? 9999) - (b.data.order ?? 9999));
+    const notes = new Map();
+    for (const card of cards) {
+      for (const note of readCardNotes(card.id, card.data, card.body, symptoms)) {
+        if (notes.has(note.id)) throw new Error('Дублікат ідентифікатора нотатки: ' + note.id);
+        notes.set(note.id, note);
+      }
+    }
+
+    const edits = await readdir(editsDir).catch((error) => {
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    });
+    for (const file of edits.filter((name) => name.endsWith('.json')).sort()) {
+      const raw = await readFile(resolve(editsDir, file));
+      const note = validateNotebookNote(JSON.parse(raw.toString('utf8')), file.slice(0, -5));
+      notes.set(note.id, { ...note, revision: blobSha(raw) });
+    }
+    return [...notes.values()];
+  })().catch((err) => {
+    cachedRecordsPromise = null;
+    throw err;
   });
-  for (const file of edits.filter((name) => name.endsWith('.json')).sort()) {
-    const raw = await readFile(resolve(editsDir, file));
-    const note = validateNotebookNote(JSON.parse(raw.toString('utf8')), file.slice(0, -5));
-    notes.set(note.id, { ...note, revision: blobSha(raw) });
-  }
-  return [...notes.values()];
+  return cachedRecordsPromise;
 }

@@ -18,7 +18,7 @@ const {
   noindex = false,
   notebook = false,
 } = Astro.props;
-const pageTitle = title === 'OpsCards' ? 'OpsCards — DevOps-команди без зайвого' : `${title} · OpsCards`;
+const pageTitle = title === 'OpsCards' ? 'OpsCards — Практична база знань системного адміністратора' : `${title} · OpsCards`;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.url;
 ---
 
@@ -26,13 +26,17 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.u
 <html lang="uk">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#101923" />
+    <meta name="theme-color" content="#F9F9FB" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111415" media="(prefers-color-scheme: dark)" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="OpsCards" />
     <meta property="og:locale" content="uk_UA" />
@@ -52,7 +56,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.u
   </head>
   <body class:list={{ 'notebook-page': notebook }}>
     <a class="skip-link" href="#main-content">До основного вмісту</a>
-    <Header showSearch={!notebook} />
+    <Header notebook={notebook} />
     <slot />
     <Footer />
     {!notebook && <SearchDialog />}
