@@ -1,12 +1,12 @@
 ---
 title: "Windows: профіль і Recovery-розділ"
-description: Діагностика помилки входу і прибирання зайвої букви Recovery без видалення профілю.
+description: Діагностика помилки входу і прибирання зайвої букви Recovery, що з’явилася у Windows після створення або оновлення розділів.
 category: windows
 tags: [windows, profilelist, user-profile, recovery, partition, powershell]
 platforms: [windows]
 testedWith: Windows 11 · PowerShell 5.1+
 risk: changes-system
-updated: 2026-09-16
+updated: 2026-12-22
 order: 15
 quickCmd: "Get-Partition | Format-Table DiskNumber,PartitionNumber,DriveLetter,Type,Size"
 sources:
@@ -32,8 +32,8 @@ Get-Partition | Format-Table DiskNumber, PartitionNumber, DriveLetter, Type, Siz
 reg export "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList" "%USERPROFILE%\Desktop\ProfileList-backup.reg"
 
 # Прибрати букву Recovery (замініть R на фактичну)
-Remove-PartitionAccessPath -DriveLetter R -AccessPath 'R:' -WhatIf
-Remove-PartitionAccessPath -DriveLetter R -AccessPath 'R:'
+Get-Partition -DriveLetter R | Remove-PartitionAccessPath -AccessPath 'R:\' -WhatIf
+Get-Partition -DriveLetter R | Remove-PartitionAccessPath -AccessPath 'R:\'
 ```
 
 ---
@@ -91,7 +91,7 @@ reg export "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList" "%USE
 Get-Partition | Format-Table DiskNumber, PartitionNumber, DriveLetter, Type, Size
 ```
 
-Звірте тип, розмір і номер диска. Буква може бути не `R`.
+Запустіть PowerShell від імені адміністратора. Звірте тип, розмір і номер диска, щоб визначити саме Recovery-розділ. Буква може бути не `R`.
 
 **Параметри:** дивіться деталі вище.
 
@@ -100,16 +100,16 @@ Get-Partition | Format-Table DiskNumber, PartitionNumber, DriveLetter, Type, Siz
 
 <!-- opscards-note: 4 -->
 
-> **Ризик: змінює систему.** Спочатку запустіть із `-WhatIf`. Помилковий вибір тома зробить його недоступним.
+> **Ризик: змінює систему.** Після створення або оновлення розділів Windows Recovery-розділу може бути призначено зайву букву, і він з’явиться у Провіднику. Спочатку переконайтеся, що це саме Recovery, і запустіть команду з `-WhatIf`. Помилковий вибір тому зробить його недоступним через цю букву.
 
 ```powershell
 # Перевірити без змін
-Remove-PartitionAccessPath -DriveLetter R -AccessPath 'R:' -WhatIf
+Get-Partition -DriveLetter R | Remove-PartitionAccessPath -AccessPath 'R:\' -WhatIf
 
 # Застосувати (замініть R на фактичну букву)
-Remove-PartitionAccessPath -DriveLetter R -AccessPath 'R:'
+Get-Partition -DriveLetter R | Remove-PartitionAccessPath -AccessPath 'R:\'
 ```
 
-**Параметри:** дивіться деталі вище у блоці команд.
+**Параметри:** замініть `R` на фактичну букву в обох місцях. Команда прибирає точку доступу, а не сам розділ.
 
 **Перевірка:** `Get-Partition` показує розділ без букви; завантаження Windows і середовище відновлення доступні.
